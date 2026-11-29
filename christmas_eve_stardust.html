@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>冬夜星林 · Christmas Eve Stardust</title>
+
+    <!-- Editorial Typography: Cinzel, Cormorant Garamond & Noto Serif SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <!-- Three.js 0.160.0 & Lazy-Loaded MediaPipe Vision Import Map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+                "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+            }
+        }
+    </script>
+
+    <style>
+        /* =====================================================================
+           DESIGN TOKENS — NORDIC CHRISTMAS EVE EDITORIAL PALETTE
+           ===================================================================== */
+        :root {
+            --night-zenith: #02050c;
+            --night-mid: #071224;
+            --champagne: #ebcd91;
+            --champagne-bright: #f7e4bc;
+            --ivory: #f5efe2;
+            --ruby: #d63348;
+
+            --glass-bg: rgba(7, 13, 24, 0.52);
+            --glass-bg-hover: rgba(16, 26, 44, 0.72);
+            --glass-border: rgba(235, 205, 145, 0.22);
+            --glass-border-strong: rgba(235, 205, 145, 0.48);
+
+            --font-display: 'Cinzel', Georgia, serif;
+            --font-serif-en: 'Cormorant Garamond', Georgia, serif;
+            --font-serif-zh: 'Noto Serif SC', 'Songti SC', serif;
+
+            --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--night-zenith);
+            color: var(--ivory);
+            font-family: var(--font-serif-zh);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* =====================================================================
+           WEBGL STAGE & CINEMATIC VIGNETTE
+           ===================================================================== */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 48%, transparent 54%, rgba(2, 5, 12, 0.56) 100%);
+        }
+
+        /* =====================================================================
+           OPENING LOADING VEIL
+           ===================================================================== */
+        #loading-veil {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: radial-gradient(ellipse at 50% 45%, #091529 0%, #02050c 72%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            transition: opacity 1.1s var(--ease-cinema), visibility 1.1s var(--ease-cinema);
+        }
+        #loading-veil.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .veil-emblem {
+            width: 58px;
+            height: 58px;
+        }
+        .veil-emblem svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        .veil-star-outer {
+            transform-origin: 50% 50%;
+            animation: veilSpinSlow 18s linear infinite;
+        }
+        .veil-star-inner {
+            transform-origin: 50% 50%;
+            animation: veilPulse 2.8s ease-in-out infinite;
+        }
+        @keyframes veilSpinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes veilPulse {
+            0%, 100% { opacity: 0.55; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.06); }
+        }
+
+        .veil-text {
+            font-family: var(--font-serif-zh);
+            font-weight: 300;
+            font-size: 13px;
+            letter-spacing: 0.36em;
+            color: rgba(235, 205, 145, 0.82);
+            padding-left: 0.36em;
+        }
+
+        /* =====================================================================
+           MAIN EDITORIAL UI LAYER
+           ===================================================================== */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            transition: opacity 0.6s var(--ease-cinema);
+        }
+        #ui-layer.zen-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #ui-layer.zen-hidden * {
+            pointer-events: none !important;
+        }
+
+        /* Top-Left Whisper-Quiet Editorial Title */
+        .editorial-brand {
+            position: absolute;
+            top: clamp(22px, 3.4vh, 36px);
+            left: clamp(20px, 3vw, 40px);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: clamp(19px, 2.3vw, 28px);
+            letter-spacing: 0.22em;
+            line-height: 1.2;
+            color: var(--champagne);
+            text-shadow: 0 2px 22px rgba(235, 205, 145, 0.16);
+        }
+
+        .brand-subtitle {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-family: var(--font-serif-zh);
+            font-weight: 300;
+            font-size: clamp(10px, 1.05vw, 11.5px);
+            letter-spacing: 0.26em;
+            color: rgba(245, 239, 226, 0.56);
+        }
+        .brand-subtitle .en-tag {
+            font-family: var(--font-serif-en);
+            font-style: italic;
+            letter-spacing: 0.22em;
+            font-size: 1.06em;
+            color: rgba(235, 205, 145, 0.66);
+        }
+        .brand-rule {
+            display: inline-block;
+            width: 18px;
+            height: 1px;
+            background: rgba(235, 205, 145, 0.36);
+        }
+
+        /* =====================================================================
+           TOP-RIGHT MINIMALIST DARK-GLASS ACTION PILLS
+           ===================================================================== */
+        .action-bar {
+            position: absolute;
+            top: clamp(20px, 3.2vh, 34px);
+            right: clamp(16px, 2.8vw, 36px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+            z-index: 30;
+        }
+
+        .pill-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 35px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: rgba(245, 239, 226, 0.84);
+            font-family: var(--font-serif-zh);
+            font-size: 11.5px;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.32s var(--ease-cinema);
+            outline: none;
+            white-space: nowrap;
+        }
+
+        .pill-btn svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            stroke-width: 1.3;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .pill-btn:hover {
+            background: var(--glass-bg-hover);
+            border-color: var(--glass-border-strong);
+            color: var(--champagne-bright);
+            transform: translateY(-1px);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.96);
+        }
+
+        .pill-btn.is-active {
+            background: rgba(235, 205, 145, 0.15);
+            border-color: rgba(235, 205, 145, 0.56);
+            color: var(--champagne-bright);
+            box-shadow: 0 0 18px rgba(235, 205, 145, 0.14);
+        }
+
+        .pill-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--champagne);
+            box-shadow: 0 0 8px rgba(235, 205, 145, 0.9);
+            display: none;
+        }
+        .pill-btn.is-active .pill-dot {
+            display: inline-block;
+            animation: dotBreath 2.2s ease-in-out infinite;
+        }
+        @keyframes dotBreath {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* =====================================================================
+           BOTTOM-CENTER SEGMENTED MODE SWITCHING PILL
+           ===================================================================== */
+        .mode-dock-wrap {
+            position: absolute;
+            bottom: clamp(20px, 3.4vh, 34px);
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            z-index: 25;
+        }
+
+        .mode-dock {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 6px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 248, 232, 0.06);
+        }
+
+        .mode-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 18px 10px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: rgba(245, 239, 226, 0.62);
+            font-family: var(--font-serif-zh);
+            font-size: 12.5px;
+            font-weight: 300;
+            letter-spacing: 0.16em;
+            cursor: pointer;
+            transition: all 0.34s var(--ease-cinema);
+            outline: none;
+            white-space: nowrap;
+        }
+
+        .mode-btn svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            stroke-width: 1.25;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Subtle active warm-gold indicator dot */
+        .mode-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--champagne);
+            box-shadow: 0 0 8px rgba(235, 205, 145, 0.95);
+            transform: translateX(-50%) scale(0);
+            opacity: 0;
+            transition: all 0.35s var(--ease-cinema);
+        }
+
+        .mode-btn:hover {
+            color: rgba(245, 239, 226, 0.92);
+        }
+
+        .mode-btn.is-active {
+            background: rgba(235, 205, 145, 0.12);
+            border-color: rgba(235, 205, 145, 0.3);
+            color: var(--champagne-bright);
+        }
+
+        .mode-btn.is-active::after {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+
+        .dock-sep {
+            width: 1px;
+            height: 12px;
+            background: rgba(235, 205, 145, 0.16);
+        }
+
+        /* Bottom-Left Subtle Interaction Whisper */
+        .whisper-hint {
+            position: absolute;
+            bottom: clamp(26px, 4.1vh, 40px);
+            left: clamp(20px, 3vw, 40px);
+            font-family: var(--font-serif-zh);
+            font-weight: 300;
+            font-size: 10.5px;
+            letter-spacing: 0.12em;
+            color: rgba(245, 239, 226, 0.34);
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           FOCUS MODE HUD (ARROWS + COUNTER PILL)
+           ===================================================================== */
+        .focus-nav-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: rgba(245, 239, 226, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 26;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s var(--ease-cinema);
+            outline: none;
+        }
+        .focus-nav-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            stroke-width: 1.25;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .focus-nav-btn.prev { left: clamp(14px, 4vw, 44px); }
+        .focus-nav-btn.next { right: clamp(14px, 4vw, 44px); }
+        .focus-nav-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .focus-nav-btn:hover {
+            background: var(--glass-bg-hover);
+            border-color: var(--glass-border-strong);
+            color: var(--champagne-bright);
+            transform: translateY(-50%) scale(1.06);
+        }
+
+        .focus-meta-bar {
+            position: fixed;
+            bottom: clamp(80px, 12vh, 106px);
+            left: 50%;
+            transform: translateX(-50%) translateY(8px);
+            z-index: 26;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 10px 6px 18px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.42s var(--ease-cinema);
+            max-width: 90vw;
+        }
+        .focus-meta-bar.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .focus-counter {
+            font-family: var(--font-display);
+            font-size: 10.5px;
+            letter-spacing: 0.2em;
+            color: var(--champagne);
+            white-space: nowrap;
+        }
+        .focus-divider {
+            width: 1px;
+            height: 11px;
+            background: rgba(235, 205, 145, 0.26);
+        }
+        .focus-caption {
+            font-family: var(--font-serif-zh);
+            font-size: 12px;
+            font-weight: 300;
+            letter-spacing: 0.12em;
+            color: rgba(245, 239, 226, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 48vw;
+        }
+        .focus-close {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid rgba(235, 205, 145, 0.22);
+            background: rgba(245, 239, 226, 0.05);
+            color: rgba(245, 239, 226, 0.8);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+        }
+        .focus-close svg {
+            width: 11px;
+            height: 11px;
+            stroke: currentColor;
+            stroke-width: 1.4;
+            fill: none;
+        }
+        .focus-close:hover {
+            background: rgba(235, 205, 145, 0.22);
+            color: #fff;
+        }
+
+        /* =====================================================================
+           MINIATURE MIRRORED WEBCAM PREVIEW PILL (LAZY HAND GESTURES)
+           ===================================================================== */
+        #webcam-pill {
+            position: fixed;
+            bottom: clamp(68px, 10.5vh, 92px);
+            left: clamp(16px, 3vw, 40px);
+            width: 148px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: rgba(6, 11, 20, 0.72);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
+            z-index: 28;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px) scale(0.96);
+            transition: all 0.4s var(--ease-cinema);
+            pointer-events: none;
+        }
+        #webcam-pill.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .webcam-stage {
+            width: 100%;
+            height: 94px;
+            background: #02050c;
+            overflow: hidden;
+        }
+        #webcam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            filter: saturate(0.72) contrast(1.06);
+        }
+        .webcam-status {
+            padding: 6px 8px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 300;
+            letter-spacing: 0.14em;
+            color: rgba(235, 205, 145, 0.9);
+            border-top: 1px solid rgba(235, 205, 145, 0.16);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* =====================================================================
+           ZEN MODE RESTORE BUTTON & EDITORIAL TOAST
+           ===================================================================== */
+        #zen-restore {
+            position: fixed;
+            top: clamp(20px, 3.2vh, 34px);
+            right: clamp(16px, 2.8vw, 36px);
+            z-index: 40;
+            height: 35px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(235, 205, 145, 0.2);
+            background: rgba(7, 13, 24, 0.42);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: rgba(245, 239, 226, 0.74);
+            font-family: var(--font-serif-zh);
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s ease;
+        }
+        #zen-restore.available {
+            opacity: 0.32;
+            pointer-events: auto;
+        }
+        #zen-restore.available:hover {
+            opacity: 0.96;
+            border-color: var(--glass-border-strong);
+            color: var(--champagne-bright);
+        }
+        #zen-restore svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            stroke-width: 1.3;
+            fill: none;
+        }
+
+        #toast {
+            position: fixed;
+            top: clamp(76px, 11.5vh, 108px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            z-index: 95;
+            padding: 8px 18px;
+            border-radius: 999px;
+            background: rgba(6, 12, 22, 0.86);
+            border: 1px solid rgba(235, 205, 145, 0.3);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: rgba(245, 239, 226, 0.94);
+            font-size: 11.5px;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.38s var(--ease-cinema);
+            text-align: center;
+            max-width: 88vw;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =====================================================================
+           RESPONSIVE ADAPTATION (TABLET & MOBILE)
+           ===================================================================== */
+        @media (max-width: 960px) {
+            .whisper-hint { display: none; }
+            .pill-label { display: none; }
+            .pill-btn {
+                width: 36px;
+                height: 36px;
+                padding: 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .editorial-brand {
+                top: 18px;
+                left: 16px;
+            }
+            .brand-title {
+                font-size: 17px;
+                letter-spacing: 0.16em;
+            }
+            .brand-subtitle {
+                font-size: 9.5px;
+                letter-spacing: 0.18em;
+            }
+            .action-bar {
+                top: 16px;
+                right: 12px;
+                gap: 6px;
+            }
+            .pill-btn {
+                width: 34px;
+                height: 34px;
+            }
+            .mode-btn {
+                padding: 8px 14px 10px;
+                font-size: 12px;
+                letter-spacing: 0.12em;
+            }
+            .focus-nav-btn {
+                width: 38px;
+                height: 38px;
+            }
+            .focus-meta-bar {
+                bottom: 84px;
+            }
+            #webcam-pill {
+                bottom: 84px;
+                left: 12px;
+                width: 118px;
+            }
+            .webcam-stage {
+                height: 76px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Opening Fade-Out Loading Veil -->
+    <div id="loading-veil" role="status" aria-label="正在点亮冬夜星光">
+        <div class="veil-emblem">
+            <svg viewBox="0 0 100 100">
+                <g class="veil-star-outer">
+                    <path d="M50 8 L56 44 L92 50 L56 56 L50 92 L44 56 L8 50 L44 44 Z"
+                          fill="none" stroke="rgba(235, 205, 145, 0.72)" stroke-width="1.2" />
+                </g>
+                <g class="veil-star-inner">
+                    <path d="M50 22 L54 46 L78 50 L54 54 L50 78 L46 54 L22 50 L46 46 Z"
+                          fill="rgba(235, 205, 145, 0.14)" stroke="rgba(247, 228, 188, 0.92)" stroke-width="1.1"
+                          transform="rotate(45 50 50)" />
+                </g>
+            </svg>
+        </div>
+        <div class="veil-text">正在点亮冬夜星光...</div>
+    </div>
+
+    <!-- Fullscreen 3D WebGL Stage -->
+    <div id="canvas-container"></div>
+    <div class="vignette-overlay"></div>
+
+    <!-- Subtle Editorial Toast -->
+    <div id="toast" role="alert" aria-live="polite"></div>
+
+    <!-- Editorial Interface Layer -->
+    <div id="ui-layer">
+        <!-- Top-Left Whisper-Quiet Editorial Title -->
+        <header class="editorial-brand">
+            <h1 class="brand-title">Merry Christmas</h1>
+            <div class="brand-subtitle">
+                <span>冬夜星林</span>
+                <span class="brand-rule"></span>
+                <span class="en-tag">STARLIGHT EDITION</span>
+            </div>
+        </header>
+
+        <!-- Top-Right Minimalist Translucent Dark-Glass Pills -->
+        <aside class="action-bar" aria-label="功能控制">
+            <button class="pill-btn" id="gesture-btn" title="AI 手势控制" aria-label="AI 手势控制">
+                <span class="pill-dot"></span>
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3.5v7.5" />
+                    <path d="M9 5.5v6" />
+                    <path d="M15 5.5v6" />
+                    <path d="M18 9v5.2a5.5 5.5 0 0 1-5.5 5.5h-1.1a5.5 5.5 0 0 1-4.8-2.9L4.7 13a1.35 1.35 0 0 1 2.1-1.5L9 13.4" />
+                </svg>
+                <span class="pill-label">手势</span>
+            </button>
+
+            <label class="pill-btn" for="file-input" title="选择照片" aria-label="选择照片">
+                <svg viewBox="0 0 24 24">
+                    <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" />
+                    <circle cx="9" cy="10" r="1.4" />
+                    <path d="M5.5 17.5l4-4a1 1 0 0 1 1.4 0l2.4 2.4 1.8-1.8a1 1 0 0 1 1.4 0l2 2.2" />
+                </svg>
+                <span class="pill-label">照片</span>
+                <input type="file" id="file-input" multiple accept="image/*">
+            </label>
+
+            <label class="pill-btn" for="folder-input" title="导入文件夹" aria-label="导入文件夹">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l1.8 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+                    <line x1="12" y1="11" x2="12" y2="16" />
+                    <line x1="9.5" y1="13.5" x2="14.5" y2="13.5" />
+                </svg>
+                <span class="pill-label">文件夹</span>
+                <input type="file" id="folder-input" webkitdirectory directory multiple>
+            </label>
+
+            <button class="pill-btn" id="audio-btn" title="平安夜八音盒配乐" aria-label="切换配乐">
+                <span class="pill-dot"></span>
+                <svg id="audio-icon-off" viewBox="0 0 24 24">
+                    <path d="M10.5 6L6.2 9.5H3.5v5h2.7l4.3 3.5V6z" />
+                    <line x1="15.5" y1="9.5" x2="20" y2="14.5" />
+                    <line x1="20" y1="9.5" x2="15.5" y2="14.5" />
+                </svg>
+                <svg id="audio-icon-on" viewBox="0 0 24 24" style="display: none;">
+                    <path d="M10.5 6L6.2 9.5H3.5v5h2.7l4.3 3.5V6z" />
+                    <path d="M14.8 8.8a4.5 4.5 0 0 1 0 6.4" />
+                    <path d="M17.8 6.3a8 8 0 0 1 0 11.4" />
+                </svg>
+                <span class="pill-label">配乐</span>
+            </button>
+
+            <button class="pill-btn" id="zen-btn" title="纯净模式 (H)" aria-label="切换纯净模式">
+                <svg viewBox="0 0 24 24">
+                    <path d="M2.5 12s3.5-5.8 9.5-5.8 9.5 5.8 9.5 5.8-3.5 5.8-9.5 5.8-9.5-5.8-9.5-5.8z" />
+                    <circle cx="12" cy="12" r="2.4" />
+                </svg>
+                <span class="pill-label">纯净 (H)</span>
+            </button>
+        </aside>
+
+        <!-- Focus Mode Navigation Arrows & Counter Bar -->
+        <button class="focus-nav-btn prev" id="focus-prev" aria-label="上一张记忆">
+            <svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19" /></svg>
+        </button>
+        <button class="focus-nav-btn next" id="focus-next" aria-label="下一张记忆">
+            <svg viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19" /></svg>
+        </button>
+
+        <div class="focus-meta-bar" id="focus-meta-bar">
+            <span class="focus-counter" id="focus-counter">01 / 06</span>
+            <span class="focus-divider"></span>
+            <span class="focus-caption" id="focus-caption">Snow-lit Nordic Cabin · 雪夜木屋</span>
+            <button class="focus-close" id="focus-close" aria-label="退出拾光">
+                <svg viewBox="0 0 24 24">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Miniature Mirrored Webcam Preview Pill -->
+        <div id="webcam-pill" aria-live="polite">
+            <div class="webcam-stage">
+                <video id="webcam-video" autoplay playsinline webkit-playsinline muted></video>
+            </div>
+            <div class="webcam-status" id="webcam-status">手势识别 · 就绪</div>
+        </div>
+
+        <!-- Subtle Bottom-Left Interaction Guide -->
+        <div class="whisper-hint">拖拽旋转 &middot; 滚轮缩放 &middot; 双击切换星海 &middot; 点击卡片拾光 &middot; 1/2/3/H</div>
+
+        <!-- Bottom-Center Floating Segmented Pill -->
+        <nav class="mode-dock-wrap" aria-label="模式切换">
+            <div class="mode-dock" role="tablist">
+                <button class="mode-btn is-active" data-mode="TREE" role="tab" aria-selected="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3.2l4.8 6.8h-2.1l3.6 5.2h-2.4l3 4.6H5.1l3-4.6H5.7l3.6-5.2H7.2L12 3.2z" />
+                        <line x1="12" y1="19.8" x2="12" y2="21.5" />
+                    </svg>
+                    <span>圣诞树</span>
+                </button>
+                <span class="dock-sep"></span>
+                <button class="mode-btn" data-mode="SCATTER" role="tab" aria-selected="false">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3.4l1.2 5.4 5.4 1.2-5.4 1.2-1.2 5.4-1.2-5.4-5.4-1.2 5.4-1.2z" />
+                        <path d="M18.2 16.2l.4 1.7 1.7.4-1.7.4-.4 1.7-.4-1.7-1.7-.4 1.7-.4z" />
+                    </svg>
+                    <span>星海</span>
+                </button>
+                <span class="dock-sep"></span>
+                <button class="mode-btn" data-mode="FOCUS" role="tab" aria-selected="false">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="4.5" y="4" width="15" height="16" rx="1.6" />
+                        <rect x="7" y="6.5" width="10" height="8.5" rx="0.5" />
+                        <line x1="9" y1="17.5" x2="15" y2="17.5" />
+                    </svg>
+                    <span>拾光</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Discreet Zen Mode Restore Pill -->
+    <button id="zen-restore" aria-label="退出纯净模式" title="恢复界面 (H)">
+        <svg viewBox="0 0 24 24">
+            <path d="M2.5 12s3.5-5.8 9.5-5.8 9.5 5.8 9.5 5.8-3.5 5.8-9.5 5.8-9.5-5.8-9.5-5.8z" />
+            <circle cx="12" cy="12" r="2.4" />
+        </svg>
+        <span>恢复</span>
+    </button>
+
+    <!-- =========================================================================
+         CORE 3D SHADER ENGINE — LUMINOUS-EDGE STAR FLAKES + ORGANIC SPRUCE TREE
+         ========================================================================= -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        /* ---------------------------------------------------------------------
+           1. SCENE CONFIGURATION & STATE
+           --------------------------------------------------------------------- */
+        const CONFIG = {
+            tree: {
+                yBottom: -11.2,
+                yTop: 10.8,
+                tiers: 14,
+                baseRadius: 9.2,
+                topperY: 11.6,
+                groundY: -11.8
+            },
+            counts: {
+                foliage: 28000,
+                starFlakes: 1900,
+                floatingEmbers: 220,
+                garlandThreads: 3200,
+                topperWreath: 24,
+                bgStars: 1400,
+                snowfall: 2200
+            },
+            camera: {
+                fov: 40,
+                defaultZ: 42.0,
+                minZ: 20.0,
+                maxZ: 62.0,
+                baseY: 0.4
+            }
+        };
+
+        const STATE = {
+            mode: 'TREE',            // 'TREE' | 'SCATTER' | 'FOCUS'
+            previousMode: 'TREE',
+            focusIndex: 0,
+            zenMode: false,
+            hasCustomPhotos: false,
+
+            morph: 0.0,              // 0.0 = TREE, 1.0 = SCATTER
+            targetMorph: 0.0,
+            focusDim: 0.0,
+
+            cameraZ: CONFIG.camera.defaultZ,
+            targetCameraZ: CONFIG.camera.defaultZ,
+
+            rotation: { x: 0.07, y: 0.0 },
+            velocity: { x: 0.0, y: 0.0 },
+            cursor: { x: 0.0, y: 0.0 },
+
+            pointer: {
+                dragging: false,
+                startX: 0,
+                startY: 0,
+                lastX: 0,
+                lastY: 0,
+                lastTap: 0,
+                pinchDist: 0
+            },
+
+            gesture: {
+                active: false,
+                loading: false,
+                detected: false,
+                handX: 0,
+                handY: 0,
+                lastPinchMs: 0
+            },
+
+            audioPlaying: false
+        };
+
+        // Core Three.js entities
+        let scene, camera, renderer, composer, bloomPass;
+        let worldGroup, photoGroup, topperGroup;
+        let topperLayerA, topperLayerB;
+        const shaderMaterials = [];
+        const photoCards = [];
+        const boughAnchors = [];     // Stored exact outer bough points so star flakes & garlands perch naturally!
+
+        const clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+
+        // Lazy MediaPipe handles
+        let handLandmarker = null;
+        let webcamStream = null;
+        let gestureRaf = null;
+        let lastVideoTime = -1;
+
+        // DOM references
+        const DOM = {
+            veil: document.getElementById('loading-veil'),
+            container: document.getElementById('canvas-container'),
+            uiLayer: document.getElementById('ui-layer'),
+            toast: document.getElementById('toast'),
+            modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
+            fileInput: document.getElementById('file-input'),
+            folderInput: document.getElementById('folder-input'),
+            gestureBtn: document.getElementById('gesture-btn'),
+            audioBtn: document.getElementById('audio-btn'),
+            audioIconOff: document.getElementById('audio-icon-off'),
+            audioIconOn: document.getElementById('audio-icon-on'),
+            zenBtn: document.getElementById('zen-btn'),
+            zenRestore: document.getElementById('zen-restore'),
+            webcamPill: document.getElementById('webcam-pill'),
+            webcamVideo: document.getElementById('webcam-video'),
+            webcamStatus: document.getElementById('webcam-status'),
+            focusPrev: document.getElementById('focus-prev'),
+            focusNext: document.getElementById('focus-next'),
+            focusMetaBar: document.getElementById('focus-meta-bar'),
+            focusCounter: document.getElementById('focus-counter'),
+            focusCaption: document.getElementById('focus-caption'),
+            focusClose: document.getElementById('focus-close')
+        };
+
+        let toastTimer = null;
+        function showToast(text, duration = 2600) {
+            DOM.toast.textContent = text;
+            DOM.toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => DOM.toast.classList.remove('show'), duration);
+        }
+
+        /* ---------------------------------------------------------------------
+           2. SHARED GLSL CHUNKS (HELICAL MORPH + EXACT 4-POINT & 5-POINT STAR SDF)
+           --------------------------------------------------------------------- */
+        const GLSL_MORPH = /* glsl */ `
+            vec3 morphSpiral(vec3 pTree, vec3 pScatter, float morph, float rnd) {
+                float t = morph * morph * (3.0 - 2.0 * morph);
+                vec3 p = mix(pTree, pScatter, t);
+                float arc = sin(t * 3.14159265);
+                float spin = arc * (2.3 + rnd * 2.1);
+                float c = cos(spin);
+                float s = sin(spin);
+                p.xz = mat2(c, -s, s, c) * p.xz;
+                vec2 dirXZ = normalize(p.xz + vec2(0.0001));
+                p.xz += dirXZ * (arc * (1.6 + rnd * 2.4));
+                p.y += arc * sin(rnd * 6.2831 + t * 3.14159) * 2.1;
+                return p;
+            }
+        `;
+
+        const GLSL_STAR_SDF = /* glsl */ `
+            // Exact concave 4-point celestial diamond star SDF
+            float sdStar4(vec2 p, float r, float inner) {
+                p = abs(p);
+                if (p.y > p.x) p = p.yx;
+                vec2 a = vec2(r, 0.0);
+                vec2 b = vec2(inner, inner);
+                vec2 pa = p - a;
+                vec2 ba = b - a;
+                float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+                float d = length(pa - ba * h);
+                float s = (ba.x * pa.y - ba.y * pa.x) > 0.0 ? -1.0 : 1.0;
+                return d * s;
+            }
+
+            // Exact Inigo Quilez 5-point Christmas star SDF
+            float sdStar5(vec2 p, float r, float rf) {
+                const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+                const vec2 k2 = vec2(-k1.x, k1.y);
+                p.x = abs(p.x);
+                p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+                p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+                p.x = abs(p.x);
+                p.y -= r;
+                vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+                float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+                return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+            }
+        `;
+
+        /* ---------------------------------------------------------------------
+           3. ORGANIC SPRUCE ENVELOPE & GALAXY SCATTER SAMPLERS
+           --------------------------------------------------------------------- */
+        function getSpruceRadius(hFrac) {
+            // Natural Nordmann spruce profile: sweeping lower skirt, subtle organic fullness, slender crown
+            const clamped = THREE.MathUtils.clamp(hFrac, 0, 1);
+            const taper = Math.pow(1.0 - clamped * 0.96, 0.88);
+            const naturalWave = 0.95 + 0.07 * Math.sin(clamped * 8.5 + 0.4);
+            return Math.max(0.45, CONFIG.tree.baseRadius * taper * naturalWave);
+        }
+
+        function sampleScatterPoint(minR, maxR, ySquash = 0.78) {
+            const r = minR + Math.pow(Math.random(), 0.72) * (maxR - minR);
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const swirlTilt = Math.sin(theta * 2.0) * 0.22;
+            return new THREE.Vector3(
+                r * Math.sin(phi) * Math.cos(theta),
+                r * Math.cos(phi) * ySquash + swirlTilt * r * 0.14,
+                r * Math.sin(phi) * Math.sin(theta)
+            );
+        }
+
+        /* ---------------------------------------------------------------------
+           4. INIT THREE.JS + STRICT CALIBRATED ACES FILMIC + HIGH-THRESHOLD BLOOM
+           --------------------------------------------------------------------- */
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x02050c);
+            scene.fog = new THREE.FogExp2(0x050b18, 0.0085);
+
+            camera = new THREE.PerspectiveCamera(
+                CONFIG.camera.fov,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                320
+            );
+            camera.position.set(0, CONFIG.camera.baseY, CONFIG.camera.defaultZ);
+
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: false,
+                powerPreference: 'high-performance'
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.02; // Strictly calibrated — zero overexposure
+            DOM.container.appendChild(renderer.domElement);
+
+            // High-threshold optical bloom so ONLY razor-sharp glowing star edges bloom smoothly
+            const renderPass = new RenderPass(scene, camera);
+            bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.42, // strength
+                0.55, // radius
+                0.86  // threshold
+            );
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderPass);
+            composer.addPass(bloomPass);
+
+            worldGroup = new THREE.Group();
+            scene.add(worldGroup);
+
+            photoGroup = new THREE.Group();
+            worldGroup.add(photoGroup);
+        }
+
+        /* ---------------------------------------------------------------------
+           5. NOCTURNAL TWILIGHT SKY DOME & 1,400 PINPOINT BACKGROUND STARS
+           --------------------------------------------------------------------- */
+        function buildSkyDomeAndStars() {
+            // A) Seamless nocturnal twilight gradient sky dome with faint warm horizon glow
+            const domeMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 }
+                },
+                vertexShader: /* glsl */ `
+                    varying vec3 vWorldDir;
+                    void main() {
+                        vWorldDir = normalize(position);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    uniform float uTime;
+                    uniform float uMorph;
+                    varying vec3 vWorldDir;
+
+                    void main() {
+                        float y = clamp(vWorldDir.y, -0.5, 1.0);
+                        vec3 cZenith  = vec3(0.008, 0.020, 0.047); // #02050c
+                        vec3 cMid     = vec3(0.027, 0.071, 0.141); // #071224
+                        vec3 cHorizon = vec3(0.063, 0.118, 0.200); // #101e33
+
+                        vec3 sky = mix(cHorizon, cMid, smoothstep(-0.08, 0.28, y));
+                        sky = mix(sky, cZenith, smoothstep(0.24, 0.82, y));
+
+                        // Faint misty horizon band
+                        float mist = exp(-pow((y + 0.05) * 6.5, 2.0)) * 0.14;
+                        sky += vec3(0.11, 0.18, 0.28) * mist;
+
+                        // Whisper-soft warm hearth/candle glow behind the tree base (never blown out)
+                        float baseBand = exp(-pow((y + 0.06) * 5.2, 2.0));
+                        float pulse = 0.92 + 0.08 * sin(uTime * 0.6);
+                        sky += vec3(0.24, 0.14, 0.06) * baseBand * 0.22 * pulse * mix(1.0, 0.4, uMorph);
+
+                        gl_FragColor = vec4(sky, 1.0);
+                    }
+                `
+            });
+            shaderMaterials.push(domeMat);
+            scene.add(new THREE.Mesh(new THREE.SphereGeometry(155, 36, 24), domeMat));
+
+            // B) 1,400 crisp pinpoint background stars across the celestial dome
+            const count = CONFIG.counts.bgStars;
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+            const size = new Float32Array(count);
+            const phase = new Float32Array(count);
+
+            const starPalette = [
+                new THREE.Color('#d8eaff'),
+                new THREE.Color('#f7f2e8'),
+                new THREE.Color('#ffe5bd'),
+                new THREE.Color('#b8d4f5')
+            ];
+
+            for (let i = 0; i < count; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                // Concentrate primarily above the horizon
+                const y = -0.08 + Math.pow(Math.random(), 0.72) * 1.08;
+                const rHoriz = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+                const dist = 115 + Math.random() * 25;
+
+                pos[i * 3] = Math.cos(theta) * rHoriz * dist;
+                pos[i * 3 + 1] = y * dist;
+                pos[i * 3 + 2] = Math.sin(theta) * rHoriz * dist;
+
+                const c = starPalette[Math.floor(Math.random() * starPalette.length)];
+                col[i * 3] = c.r;
+                col[i * 3 + 1] = c.g;
+                col[i * 3 + 2] = c.b;
+
+                size[i] = 0.75 + Math.pow(Math.random(), 2.8) * 2.1;
+                phase[i] = Math.random() * Math.PI * 2;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: /* glsl */ `
+                    attribute vec3 aColor;
+                    attribute float aSize;
+                    attribute float aPhase;
+                    uniform float uTime;
+                    uniform float uPixelRatio;
+                    varying vec3 vColor;
+                    varying float vAlpha;
+                    void main() {
+                        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                        gl_Position = projectionMatrix * mv;
+                        float tw = 0.45 + 0.55 * sin(uTime * (0.9 + fract(aPhase) * 1.8) + aPhase);
+                        gl_PointSize = clamp(aSize * uPixelRatio * 1.35, 1.0, 5.5);
+                        vColor = aColor;
+                        vAlpha = (0.28 + 0.58 * tw);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying vec3 vColor;
+                    varying float vAlpha;
+                    void main() {
+                        vec2 uv = gl_PointCoord - 0.5;
+                        float d = length(uv);
+                        if (d > 0.5) discard;
+                        float g = exp(-d * d * 24.0);
+                        gl_FragColor = vec4(vColor, g * vAlpha);
+                    }
+                `
+            });
+            shaderMaterials.push(mat);
+            scene.add(new THREE.Points(geo, mat));
+        }
+
+        /* ---------------------------------------------------------------------
+           6. FROSTED SNOW GROUND & WARM CANDLELIGHT REFLECTION POOL (y = -11.8)
+           --------------------------------------------------------------------- */
+        function buildSnowGround() {
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },
+                    uFocusDim: { value: 0 }
+                },
+                vertexShader: /* glsl */ `
+                    varying vec3 vLocalPos;
+                    void main() {
+                        vLocalPos = position;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uFocusDim;
+                    varying vec3 vLocalPos;
+
+                    // Crisp procedural hash for micro-frost crystal glints
+                    float hash21(vec2 p) {
+                        p = fract(p * vec2(123.34, 456.21));
+                        p += dot(p, p + 45.32);
+                        return fract(p.x * p.y);
+                    }
+
+                    void main() {
+                        vec2 p = vLocalPos.xy;
+                        float r = length(p);
+                        if (r > 34.0) discard;
+
+                        // Seamless fade into nocturnal mist at disc boundary
+                        float radialFade = smoothstep(34.0, 11.0, r);
+
+                        // Soft undulating moonlit snowdrift relief
+                        float drift = 0.5 + 0.5 * sin(p.x * 0.22 + sin(p.y * 0.18)) * cos(p.y * 0.19 - p.x * 0.12);
+                        vec3 snowShadow = vec3(0.032, 0.064, 0.112);
+                        vec3 snowMoon   = vec3(0.115, 0.182, 0.268);
+                        vec3 col = mix(snowShadow, snowMoon, drift * 0.72);
+
+                        // Ambient occlusion shadow directly under lowest pine boughs
+                        float ao = smoothstep(2.2, 10.6, r);
+                        col *= mix(0.26, 1.0, mix(ao, 1.0, uMorph));
+
+                        // Warm golden candlelight reflection pool beneath the tree skirt
+                        float candlePool = exp(-pow((r - 6.8) * 0.18, 2.0)) * 0.42 + exp(-r * r * 0.016) * 0.24;
+                        float shimmer = 0.90 + 0.10 * sin(uTime * 1.15 - r * 0.55);
+                        col += vec3(0.46, 0.31, 0.14) * candlePool * shimmer * (1.0 - uMorph * 0.75);
+
+                        // Subtle micro-frost crystal sparkles across the snow surface
+                        vec2 cell = floor(p * 3.4);
+                        vec2 f = fract(p * 3.4) - 0.5;
+                        float h = hash21(cell);
+                        float glint = 0.0;
+                        if (h > 0.945) {
+                            float tw = pow(0.5 + 0.5 * sin(uTime * (1.8 + h * 4.0) + h * 62.8), 6.0);
+                            glint = exp(-dot(f, f) * 42.0) * tw * 0.78 * radialFade;
+                        }
+                        col += mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.86, 0.58), candlePool) * glint;
+
+                        float alpha = radialFade * mix(0.92, 0.18, uMorph) * mix(1.0, 0.45, uFocusDim);
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `
+            });
+            shaderMaterials.push(mat);
+
+            const ground = new THREE.Mesh(new THREE.CircleGeometry(34, 72), mat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = CONFIG.tree.groundY;
+            worldGroup.add(ground);
+        }
+
+        /* ---------------------------------------------------------------------
+           7. ORGANIC 14-TIER DROOPING NORDIC SPRUCE FOLIAGE (~28,000, NormalBlending)
+           --------------------------------------------------------------------- */
+        function buildOrganicSpruceFoliage() {
+            const count = CONFIG.counts.foliage;
+            const posTree = new Float32Array(count * 3);
+            const posScatter = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+            const randoms = new Float32Array(count);
+
+            const { yBottom, yTop, tiers } = CONFIG.tree;
+            const totalH = yTop - yBottom;
+
+            // Pre-generate 14 organic, slightly asymmetric spruce tiers with real branch geometry
+            const boughs = [];
+            for (let t = 0; t < tiers; t++) {
+                const tierFrac = t / (tiers - 1);
+                const tierBaseY = yBottom + 0.65 + tierFrac * (totalH - 0.85);
+                const maxR = getSpruceRadius(tierFrac);
+                const branchCount = Math.round(13 - tierFrac * 6); // 13 at bottom -> 7 at crown
+                const tierPhase = t * 2.399963 + (Math.random() - 0.5) * 0.35; // Golden-angle stagger
+
+                for (let b = 0; b < branchCount; b++) {
+                    const angle = tierPhase + (b / branchCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
+                    const length = maxR * (0.84 + Math.random() * 0.28);
+                    const droopStrength = (2.25 - tierFrac * 1.65) * (0.85 + Math.random() * 0.3);
+                    const yOffset = (Math.random() - 0.5) * 0.55;
+                    const weight = Math.pow(length, 1.35); // Larger lower boughs receive proportionally more needles
+
+                    boughs.push({
+                        tierFrac,
+                        tierBaseY: tierBaseY + yOffset,
+                        angle,
+                        length,
+                        droopStrength,
+                        weight
+                    });
+                }
+            }
+
+            // Build cumulative distribution for balanced botanical needle density
+            let totalWeight = 0;
+            const cdf = new Float32Array(boughs.length);
+            for (let i = 0; i < boughs.length; i++) {
+                totalWeight += boughs[i].weight;
+                cdf[i] = totalWeight;
+            }
+
+            const pickBough = () => {
+                const target = Math.random() * totalWeight;
+                let lo = 0, hi = cdf.length - 1;
+                while (lo < hi) {
+                    const mid = (lo + hi) >> 1;
+                    if (cdf[mid] < target) lo = mid + 1;
+                    else hi = mid;
+                }
+                return boughs[lo];
+            };
+
+            // Refined dark velvety nocturnal pine & frost palette
+            const cCoreDark    = new THREE.Color('#04130c');
+            const cDeepFir     = new THREE.Color('#082116');
+            const cNordicPine  = new THREE.Color('#0f3826');
+            const cSpruceLush  = new THREE.Color('#194d35');
+            const cMoonFrost   = new THREE.Color('#c8dde6');
+            const cSnowDust    = new THREE.Color('#e8f2f7');
+            const cWarmBounce  = new THREE.Color('#8c6b3b');
+            const tmpColor = new THREE.Color();
+
+            for (let i = 0; i < count; i++) {
+                const b = pickBough();
+                const dirX = Math.cos(b.angle);
+                const dirZ = Math.sin(b.angle);
+                const perpX = -dirZ;
+                const perpZ = dirX;
+
+                // Distance along primary bough (0 = trunk, 1 = tip)
+                const branchT = Math.pow(Math.random(), 0.66);
+                const droop = -Math.pow(branchT, 1.85) * b.droopStrength;
+                const tipLift = Math.max(0, branchT - 0.84) * 2.1; // Delicate snowy curl up at tip
+
+                // Lateral forked sub-twigs fanning off each side of the primary bough
+                const side = Math.random() < 0.5 ? -1 : 1;
+                const twigSpreadMax = (0.35 + (1.0 - b.tierFrac) * 1.45) * Math.sin(Math.min(1, branchT * 1.08) * Math.PI);
+                const twigU = Math.pow(Math.random(), 0.78);
+                const lateralDist = side * twigU * twigSpreadMax;
+                const forwardFork = Math.abs(lateralDist) * 0.42; // Sub-twigs angle forward ~38 deg
+
+                const along = branchT * b.length + forwardFork;
+                const verticalThickness = (0.28 + (1.0 - b.tierFrac) * 0.42) * (1.05 - branchT * 0.48);
+                const needleLocalY = (Math.random() - 0.52) * verticalThickness;
+                // Sub-twigs droop gently outward too
+                const twigDroop = -Math.abs(lateralDist) * 0.16;
+
+                const px = dirX * along + perpX * lateralDist + (Math.random() - 0.5) * 0.18;
+                const pz = dirZ * along + perpZ * lateralDist + (Math.random() - 0.5) * 0.18;
+                const py = THREE.MathUtils.clamp(
+                    b.tierBaseY + droop + tipLift + twigDroop + needleLocalY,
+                    yBottom - 0.6,
+                    yTop + 0.15
+                );
+
+                posTree[i * 3] = px;
+                posTree[i * 3 + 1] = py;
+                posTree[i * 3 + 2] = pz;
+
+                // Record outer bough tip anchor candidates for star flakes (never near center r=0!)
+                if (branchT > 0.62 && boughAnchors.length < 4800 && Math.random() < 0.35) {
+                    const rad = Math.hypot(px, pz);
+                    if (rad > 0.65) {
+                        boughAnchors.push({
+                            x: px,
+                            y: py,
+                            z: pz,
+                            tierFrac: b.tierFrac,
+                            branchT
+                        });
+                    }
+                }
+
+                // Expansive cosmic winter scatter position
+                const sc = sampleScatterPoint(9.5, 31.0, 0.78);
+                posScatter[i * 3] = sc.x;
+                posScatter[i * 3 + 1] = sc.y;
+                posScatter[i * 3 + 2] = sc.z;
+
+                // Natural lighting, interior chiaroscuro & upper-surface frost dusting
+                const isUpperTip = branchT > 0.66 && needleLocalY > 0.02;
+                const radialRatio = THREE.MathUtils.clamp(branchT, 0, 1);
+
+                if (radialRatio < 0.34) {
+                    tmpColor.copy(cCoreDark).lerp(cDeepFir, radialRatio / 0.34);
+                } else if (radialRatio < 0.74) {
+                    tmpColor.copy(cDeepFir).lerp(cNordicPine, (radialRatio - 0.34) / 0.40);
+                    if (needleLocalY > 0.0) tmpColor.lerp(cSpruceLush, 0.45);
+                } else {
+                    tmpColor.copy(cNordicPine).lerp(cSpruceLush, 0.7);
+                }
+
+                // Gentle snow-frost dusting strictly on upper-facing outer bough tips
+                if (isUpperTip) {
+                    const frostStrength = ((branchT - 0.66) / 0.34) * (0.42 + Math.random() * 0.46);
+                    const frostCol = Math.random() < 0.68 ? cMoonFrost : cSnowDust;
+                    tmpColor.lerp(frostCol, frostStrength * 0.78);
+                } else if (branchT > 0.72 && Math.random() < 0.14) {
+                    // Subtle warm golden candlelight bounce near outer boughs
+                    tmpColor.lerp(cWarmBounce, 0.28);
+                }
+
+                // Darken underside slightly for realistic sculptural depth
+                if (needleLocalY < -0.05) {
+                    tmpColor.multiplyScalar(0.68);
+                }
+
+                colors[i * 3] = tmpColor.r;
+                colors[i * 3 + 1] = tmpColor.g;
+                colors[i * 3 + 2] = tmpColor.b;
+
+                // Varied feathery needle cluster scale
+                sizes[i] = isUpperTip ? (1.8 + Math.random() * 1.6) : (2.3 + Math.random() * 2.4);
+                phases[i] = Math.random() * Math.PI * 2;
+                randoms[i] = Math.random();
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(posTree, 3));
+            geo.setAttribute('aPosTree', new THREE.BufferAttribute(posTree, 3));
+            geo.setAttribute('aPosScatter', new THREE.BufferAttribute(posScatter, 3));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.setAttribute('aRandom', new THREE.BufferAttribute(randoms, 1));
+
+            // CRITICAL: NormalBlending + depthWrite: true with crisp feathery pine-tuft alpha cutout
+            // Guarantees ZERO additive white core explosion and true 3D occlusion from all 360° angles!
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: true,
+                depthTest: true,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },
+                    uFocusDim: { value: 0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: /* glsl */ `
+                    attribute vec3 aPosTree;
+                    attribute vec3 aPosScatter;
+                    attribute vec3 aColor;
+                    attribute float aSize;
+                    attribute float aPhase;
+                    attribute float aRandom;
+
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uFocusDim;
+                    uniform float uPixelRatio;
+
+                    varying vec3 vColor;
+                    varying float vPhase;
+                    varying float vMorph;
+                    varying float vFocusDim;
+
+                    ${GLSL_MORPH}
+
+                    void main() {
+                        vec3 pos = morphSpiral(aPosTree, aPosScatter, uMorph, aRandom);
+
+                        // Organic sweeping winter breeze waving across the pine boughs
+                        float treeWeight = 1.0 - smoothstep(0.0, 0.72, uMorph);
+                        float rDist = length(pos.xz);
+                        float windWave = sin(uTime * 0.8 + pos.y * 0.25 + pos.x * 0.15);
+                        pos.x += windWave * 0.15 * (rDist * 0.12) * treeWeight;
+                        pos.z += cos(uTime * 0.65 + pos.y * 0.22 + pos.z * 0.15) * 0.10 * (rDist * 0.12) * treeWeight;
+
+                        // Gentle cosmic drift in SCATTER mode
+                        float scatterWeight = smoothstep(0.28, 1.0, uMorph);
+                        pos.y += sin(uTime * 0.45 + aPhase) * 0.35 * scatterWeight;
+
+                        // Subtle framing push outward in FOCUS mode
+                        vec2 dirXZ = normalize(pos.xz + vec2(0.0001));
+                        pos.xz += dirXZ * (uFocusDim * 1.4);
+
+                        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mv;
+
+                        float depth = max(8.0, -mv.z);
+                        // Shrink pine tufts delicately into fine frost stardust when in SCATTER mode
+                        float modeScale = mix(1.0, 0.42, uMorph);
+                        gl_PointSize = clamp(aSize * modeScale * uPixelRatio * (130.0 / depth), 1.4, 24.0);
+
+                        // Transition deep spruce color softly toward moonlit winter dust in SCATTER
+                        vec3 scatterCol = mix(aColor, vec3(0.45, 0.62, 0.76), 0.55);
+                        vColor = mix(aColor, scatterCol, uMorph) * mix(1.0, 0.48, uFocusDim);
+                        vPhase = aPhase;
+                        vMorph = uMorph;
+                        vFocusDim = uFocusDim;
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying vec3 vColor;
+                    varying float vPhase;
+                    varying float vMorph;
+                    varying float vFocusDim;
+
+                    void main() {
+                        vec2 uv = gl_PointCoord - 0.5;
+                        float r = length(uv);
+                        if (r > 0.5) discard;
+
+                        // Custom feathery pine-needle cluster silhouette (rotated per cluster)
+                        float c = cos(vPhase);
+                        float s = sin(vPhase);
+                        vec2 p = mat2(c, -s, s, c) * uv;
+                        float ang = atan(p.y, p.x);
+
+                        // 5-7 feathery irregular pine needle tips radiating from cluster core
+                        float needles = 0.5 + 0.5 * cos(ang * 5.0 + sin(ang * 3.0) * 0.6);
+                        float sprigRadius = mix(0.24 + 0.24 * needles, 0.38, vMorph);
+                        float density = smoothstep(sprigRadius, sprigRadius * 0.22, r);
+
+                        // Discard outer transparent border so depthWrite occludes cleanly without box artifacts
+                        if (density < 0.24) discard;
+
+                        // Subtle internal depth shading so each needle tuft feels velvety & tactile
+                        float centerShade = mix(0.84, 1.08, smoothstep(0.42, 0.05, r));
+                        float alpha = clamp(density * mix(0.92, 0.65, vFocusDim), 0.0, 1.0);
+
+                        gl_FragColor = vec4(vColor * centerShade, alpha);
+                    }
+                `
+            });
+
+            shaderMaterials.push(mat);
+            const foliagePoints = new THREE.Points(geo, mat);
+            foliagePoints.renderOrder = 1;
+            worldGroup.add(foliagePoints);
+        }
+
+        /* ---------------------------------------------------------------------
+           8. HERO ELEMENT — 3D LUMINOUS-EDGE STAR FLAKES (~1,900 InstancedMesh)
+           --------------------------------------------------------------------- */
+        function buildLuminousStarFlakes() {
+            const count = CONFIG.counts.starFlakes;
+            const baseGeo = new THREE.PlaneGeometry(1, 1);
+
+            const aPosTree    = new Float32Array(count * 3);
+            const aPosScatter = new Float32Array(count * 3);
+            const aBaseColor  = new Float32Array(count * 3);
+            const aRimColor   = new Float32Array(count * 3);
+            const aStarType   = new Float32Array(count); // 0 = 4-point celestial, 1 = 5-point Christmas star
+            const aScale      = new Float32Array(count);
+            const aRotSeed    = new Float32Array(count * 3);
+            const aPhase      = new Float32Array(count);
+            const aRandom     = new Float32Array(count);
+
+            // Refined Christmas Luxury Palette (translucent jewel interior + luminous glowing rim)
+            const goldSet = [
+                { fill: new THREE.Color('#6b4f1d'), rim: new THREE.Color('#f7d98c') },
+                { fill: new THREE.Color('#755219'), rim: new THREE.Color('#ffd078') },
+                { fill: new THREE.Color('#7a6234'), rim: new THREE.Color('#fff0cc') }
+            ];
+            const rubySet = [
+                { fill: new THREE.Color('#5c0a18'), rim: new THREE.Color('#ff5b6e') },
+                { fill: new THREE.Color('#4a0814'), rim: new THREE.Color('#d63348') }
+            ];
+            const iceSet = [
+                { fill: new THREE.Color('#274766'), rim: new THREE.Color('#d8eeff') },
+                { fill: new THREE.Color('#1f3c59'), rim: new THREE.Color('#b0d8ff') }
+            ];
+
+            const { yBottom, yTop } = CONFIG.tree;
+            const totalH = yTop - yBottom;
+            const garlandTurns = 3.75;
+            const garlandCount = 340; // ~340 miniature star flakes threaded along the draped garlands
+
+            for (let i = 0; i < count; i++) {
+                let px, py, pz;
+                const isGarlandStar = i < garlandCount;
+
+                if (isGarlandStar) {
+                    const strand = i % 2;
+                    const p = Math.floor(i / 2) / Math.floor(garlandCount / 2);
+                    const angle = p * Math.PI * 2 * garlandTurns + strand * Math.PI;
+                    const sag = -Math.abs(Math.sin(angle * 4.5)) * (0.48 - p * 0.28);
+                    py = yBottom + 0.9 + p * (totalH - 1.5) + sag;
+                    const hFrac = THREE.MathUtils.clamp((py - yBottom) / totalH, 0, 1);
+                    const r = getSpruceRadius(hFrac) + 0.56 + (Math.random() - 0.5) * 0.16;
+                    px = Math.cos(angle) * r;
+                    pz = Math.sin(angle) * r;
+                } else {
+                    // Perch strictly on the outer pine bough silhouettes — NEVER clumped in the center core!
+                    const anchor = boughAnchors[Math.floor(Math.random() * boughAnchors.length)];
+                    const pushOut = 1.03 + Math.random() * 0.08;
+                    px = anchor.x * pushOut + (Math.random() - 0.5) * 0.25;
+                    py = anchor.y + (Math.random() - 0.42) * 0.28;
+                    pz = anchor.z * pushOut + (Math.random() - 0.5) * 0.25;
+                }
+
+                aPosTree[i * 3] = px;
+                aPosTree[i * 3 + 1] = py;
+                aPosTree[i * 3 + 2] = pz;
+
+                const sc = sampleScatterPoint(7.5, 29.0, 0.78);
+                aPosScatter[i * 3] = sc.x;
+                aPosScatter[i * 3 + 1] = sc.y;
+                aPosScatter[i * 3 + 2] = sc.z;
+
+                // ~68% Antique Champagne Gold, ~18% Deep Velvet Cranberry/Ruby, ~14% Moonlit Frost Ice
+                let choice;
+                const palRand = Math.random();
+                if (isGarlandStar) {
+                    choice = palRand < 0.82
+                        ? goldSet[Math.floor(Math.random() * goldSet.length)]
+                        : iceSet[Math.floor(Math.random() * iceSet.length)];
+                } else if (palRand < 0.68) {
+                    choice = goldSet[Math.floor(Math.random() * goldSet.length)];
+                } else if (palRand < 0.86) {
+                    choice = rubySet[Math.floor(Math.random() * rubySet.length)];
+                } else {
+                    choice = iceSet[Math.floor(Math.random() * iceSet.length)];
+                }
+
+                aBaseColor[i * 3] = choice.fill.r;
+                aBaseColor[i * 3 + 1] = choice.fill.g;
+                aBaseColor[i * 3 + 2] = choice.fill.b;
+
+                aRimColor[i * 3] = choice.rim.r;
+                aRimColor[i * 3 + 1] = choice.rim.g;
+                aRimColor[i * 3 + 2] = choice.rim.b;
+
+                // ~60% 4-point celestial star flake, ~40% 5-point Christmas star flake
+                aStarType[i] = Math.random() < 0.60 ? 0.0 : 1.0;
+
+                // Natural size hierarchy: hero star ornaments + delicate micro star flakes
+                if (isGarlandStar) {
+                    aScale[i] = 0.28 + Math.random() * 0.26;
+                } else {
+                    const isHero = Math.random() < 0.18;
+                    aScale[i] = isHero ? (0.64 + Math.random() * 0.42) : (0.30 + Math.random() * 0.34);
+                }
+
+                aRotSeed[i * 3]     = Math.random() * Math.PI * 2;
+                aRotSeed[i * 3 + 1] = Math.random() * Math.PI * 2;
+                aRotSeed[i * 3 + 2] = Math.random() * Math.PI * 2;
+                aPhase[i] = Math.random() * Math.PI * 2;
+                aRandom[i] = Math.random();
+            }
+
+            baseGeo.setAttribute('aPosTree',    new THREE.InstancedBufferAttribute(aPosTree, 3));
+            baseGeo.setAttribute('aPosScatter', new THREE.InstancedBufferAttribute(aPosScatter, 3));
+            baseGeo.setAttribute('aBaseColor',  new THREE.InstancedBufferAttribute(aBaseColor, 3));
+            baseGeo.setAttribute('aRimColor',   new THREE.InstancedBufferAttribute(aRimColor, 3));
+            baseGeo.setAttribute('aStarType',   new THREE.InstancedBufferAttribute(aStarType, 1));
+            baseGeo.setAttribute('aScale',      new THREE.InstancedBufferAttribute(aScale, 1));
+            baseGeo.setAttribute('aRotSeed',    new THREE.InstancedBufferAttribute(aRotSeed, 3));
+            baseGeo.setAttribute('aPhase',      new THREE.InstancedBufferAttribute(aPhase, 1));
+            baseGeo.setAttribute('aRandom',     new THREE.InstancedBufferAttribute(aRandom, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                side: THREE.DoubleSide,
+                transparent: true,
+                depthWrite: false,
+                depthTest: true,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },
+                    uFocusDim: { value: 0 }
+                },
+                vertexShader: /* glsl */ `
+                    attribute vec3 aPosTree;
+                    attribute vec3 aPosScatter;
+                    attribute vec3 aBaseColor;
+                    attribute vec3 aRimColor;
+                    attribute float aStarType;
+                    attribute float aScale;
+                    attribute vec3 aRotSeed;
+                    attribute float aPhase;
+                    attribute float aRandom;
+
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uFocusDim;
+
+                    varying vec2 vUv;
+                    varying vec3 vBaseColor;
+                    varying vec3 vRimColor;
+                    varying float vStarType;
+                    varying float vFresnel;
+                    varying float vTwinkle;
+                    varying float vAlphaFade;
+
+                    ${GLSL_MORPH}
+
+                    mat3 rotEuler(vec3 r) {
+                        vec3 c = cos(r);
+                        vec3 s = sin(r);
+                        mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, c.x, -s.x, 0.0, s.x, c.x);
+                        mat3 ry = mat3(c.y, 0.0, s.y, 0.0, 1.0, 0.0, -s.y, 0.0, c.y);
+                        mat3 rz = mat3(c.z, -s.z, 0.0, s.z, c.z, 0.0, 0.0, 0.0, 1.0);
+                        return ry * rx * rz;
+                    }
+
+                    void main() {
+                        vUv = uv;
+                        vec3 anchor = morphSpiral(aPosTree, aPosScatter, uMorph, aRandom);
+
+                        // Synchronized winter breeze sway with the pine boughs
+                        float treeWeight = 1.0 - smoothstep(0.0, 0.72, uMorph);
+                        float rDist = length(anchor.xz);
+                        float wind = sin(uTime * 0.8 + anchor.y * 0.25 + anchor.x * 0.15);
+                        anchor.x += wind * 0.15 * (rDist * 0.12) * treeWeight;
+                        anchor.z += cos(uTime * 0.65 + anchor.y * 0.22 + anchor.z * 0.15) * 0.10 * (rDist * 0.12) * treeWeight;
+
+                        // Gentle parting during Focus mode
+                        vec2 dirXZ = normalize(anchor.xz + vec2(0.0001));
+                        anchor.xz += dirXZ * (uFocusDim * 2.0);
+
+                        // Real 3D tumbling & delicate breeze flutter around anchor point
+                        float tumbleSpeed = mix(0.42, 0.85, uMorph);
+                        vec3 ang = vec3(
+                            aRotSeed.x + sin(uTime * (0.65 + aRandom * 0.6) + aPhase) * 0.65 + uTime * tumbleSpeed * (aRandom - 0.5) * 0.5,
+                            aRotSeed.y + uTime * tumbleSpeed * (0.35 + aRandom * 0.7),
+                            aRotSeed.z + cos(uTime * (0.55 + aRandom * 0.5) + aPhase) * 0.45
+                        );
+                        mat3 R = rotEuler(ang);
+
+                        float scale = aScale * mix(1.0, 1.18, uMorph);
+                        vec3 localPos = R * (position * scale);
+                        vec3 worldOffsetPos = anchor + localPos;
+
+                        // Compute genuine view-space normal for Fresnel edge-on perspective glint
+                        vec3 localNormal = R * vec3(0.0, 0.0, 1.0);
+                        vec3 viewNormal = normalize(mat3(modelViewMatrix) * localNormal);
+                        vec4 mvPos = modelViewMatrix * vec4(worldOffsetPos, 1.0);
+                        vec3 viewDir = normalize(-mvPos.xyz);
+                        float ndotv = abs(dot(viewNormal, viewDir));
+
+                        // Grazing edge-on angles catch sharper crystalline glint!
+                        vFresnel = pow(1.0 - ndotv, 2.2);
+
+                        // Asynchronous calm twinkle
+                        float wave = 0.5 + 0.5 * sin(uTime * (1.1 + aRandom * 1.9) + aPhase);
+                        vTwinkle = 0.78 + 0.36 * pow(wave, 2.0);
+
+                        vBaseColor = aBaseColor;
+                        vRimColor  = aRimColor;
+                        vStarType  = aStarType;
+                        vAlphaFade = mix(1.0, 0.44, uFocusDim);
+
+                        gl_Position = projectionMatrix * mvPos;
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying vec2 vUv;
+                    varying vec3 vBaseColor;
+                    varying vec3 vRimColor;
+                    varying float vStarType;
+                    varying float vFresnel;
+                    varying float vTwinkle;
+                    varying float vAlphaFade;
+
+                    ${GLSL_STAR_SDF}
+
+                    void main() {
+                        vec2 p = vUv - 0.5;
+                        float radial = length(p);
+                        if (radial > 0.5) discard;
+
+                        // Evaluate exact anti-aliased SDF for 4-point celestial or 5-point Christmas star
+                        float d4 = sdStar4(p, 0.38, 0.088);
+                        float d5 = sdStar5(p, 0.34, 0.43);
+                        float d  = mix(d4, d5, step(0.5, vStarType));
+
+                        // Smooth anti-aliased interior mask
+                        float fillMask = smoothstep(0.008, -0.012, d);
+
+                        // 1) Translucent jewel-tinted glass/foil interior (0.28 - 0.52 opacity, NEVER flat white)
+                        float innerDepth = smoothstep(-0.20, 0.0, d);
+                        float facetSheen = 0.5 + 0.5 * sin((p.x + p.y) * 14.0 + vFresnel * 4.0);
+                        float fillOpacity = mix(0.28, 0.50, innerDepth * 0.65 + vFresnel * 0.35);
+                        vec3 fillCol = vBaseColor * (0.78 + 0.42 * innerDepth + 0.24 * facetSheen)
+                                     + vRimColor * (0.14 * vFresnel);
+
+                        // 2) Razor-sharp luminous glowing edge right on the star contour (abs(d) near 0)
+                        float rimLine = exp(-abs(d) * 32.0);
+                        float rimBoost = (1.28 + 0.36 * vFresnel) * vTwinkle;
+                        vec3 edgeCol = mix(vRimColor, vec3(1.0, 0.98, 0.92), 0.22 * vFresnel) * rimBoost;
+
+                        // 3) Tight clean outer micro-halo hugging the exact star silhouette
+                        float quadFade = smoothstep(0.50, 0.37, radial);
+                        float outerHalo = exp(-max(d, 0.0) * 14.0) * 0.42 * (1.0 - fillMask) * quadFade;
+
+                        // Clean NormalBlending compositing (zero nuclear white pile-up)
+                        float fillA = fillMask * fillOpacity;
+                        float edgeA = clamp(rimLine * 0.95 + outerHalo, 0.0, 1.0);
+                        float totalA = clamp(max(fillA, edgeA), 0.0, 1.0) * vAlphaFade;
+                        if (totalA < 0.008) discard;
+
+                        float rimWeight = clamp(rimLine * 1.35 + (1.0 - fillMask), 0.0, 1.0);
+                        vec3 col = mix(fillCol, edgeCol, rimWeight);
+                        // Keep outer halo softly luminous without hard edges
+                        col *= mix(1.0, 0.88, (1.0 - fillMask) * (1.0 - rimLine));
+
+                        gl_FragColor = vec4(col, totalA);
+                    }
+                `
+            });
+
+            shaderMaterials.push(mat);
+            const instanced = new THREE.InstancedMesh(baseGeo, mat, count);
+            instanced.frustumCulled = false;
+            instanced.renderOrder = 3;
+
+            const identity = new THREE.Matrix4();
+            for (let i = 0; i < count; i++) {
+                instanced.setMatrixAt(i, identity);
+            }
+            instanced.instanceMatrix.needsUpdate = true;
+
+            worldGroup.add(instanced);
+        }
+
+        /* ---------------------------------------------------------------------
+           9. FLOATING STAR-FLAKE EMBERS (~220 FREE-DRIFTING 3D STAR FLAKES)
+           --------------------------------------------------------------------- */
+        function buildFloatingStarEmbers() {
+            const count = CONFIG.counts.floatingEmbers;
+            const baseGeo = new THREE.PlaneGeometry(1, 1);
+
+            const aOrigin   = new Float32Array(count * 3);
+            const aRimColor = new Float32Array(count * 3);
+            const aStarType = new Float32Array(count);
+            const aScale    = new Float32Array(count);
+            const aSpeed    = new Float32Array(count);
+            const aPhase    = new Float32Array(count);
+
+            const palette = [
+                new THREE.Color('#f7d98c'),
+                new THREE.Color('#fff0cc'),
+                new THREE.Color('#d8eeff'),
+                new THREE.Color('#ff7383')
+            ];
+
+            for (let i = 0; i < count; i++) {
+                // Orbit lazily in a wide graceful cylinder around the tree
+                const r = 6.5 + Math.random() * 14.5;
+                const theta = Math.random() * Math.PI * 2;
+                aOrigin[i * 3] = Math.cos(theta) * r;
+                aOrigin[i * 3 + 1] = -11.5 + Math.random() * 25.0;
+                aOrigin[i * 3 + 2] = Math.sin(theta) * r;
+
+                const c = palette[Math.random() < 0.72 ? Math.floor(Math.random() * 2) : (Math.random() < 0.7 ? 2 : 3)];
+                aRimColor[i * 3] = c.r;
+                aRimColor[i * 3 + 1] = c.g;
+                aRimColor[i * 3 + 2] = c.b;
+
+                aStarType[i] = Math.random() < 0.65 ? 0.0 : 1.0;
+                aScale[i] = 0.22 + Math.random() * 0.34;
+                aSpeed[i] = 0.32 + Math.random() * 0.55;
+                aPhase[i] = Math.random() * Math.PI * 2;
+            }
+
+            baseGeo.setAttribute('aOrigin',   new THREE.InstancedBufferAttribute(aOrigin, 3));
+            baseGeo.setAttribute('aRimColor', new THREE.InstancedBufferAttribute(aRimColor, 3));
+            baseGeo.setAttribute('aStarType', new THREE.InstancedBufferAttribute(aStarType, 1));
+            baseGeo.setAttribute('aScale',    new THREE.InstancedBufferAttribute(aScale, 1));
+            baseGeo.setAttribute('aSpeed',    new THREE.InstancedBufferAttribute(aSpeed, 1));
+            baseGeo.setAttribute('aPhase',    new THREE.InstancedBufferAttribute(aPhase, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                side: THREE.DoubleSide,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uFocusDim: { value: 0 }
+                },
+                vertexShader: /* glsl */ `
+                    attribute vec3 aOrigin;
+                    attribute vec3 aRimColor;
+                    attribute float aStarType;
+                    attribute float aScale;
+                    attribute float aSpeed;
+                    attribute float aPhase;
+
+                    uniform float uTime;
+                    uniform float uFocusDim;
+
+                    varying vec2 vUv;
+                    varying vec3 vRimColor;
+                    varying float vStarType;
+                    varying float vAlpha;
+
+                    mat3 rotEuler(vec3 r) {
+                        vec3 c = cos(r);
+                        vec3 s = sin(r);
+                        mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, c.x, -s.x, 0.0, s.x, c.x);
+                        mat3 ry = mat3(c.y, 0.0, s.y, 0.0, 1.0, 0.0, -s.y, 0.0, c.y);
+                        mat3 rz = mat3(c.z, -s.z, 0.0, s.z, c.z, 0.0, 0.0, 0.0, 1.0);
+                        return ry * rx * rz;
+                    }
+
+                    void main() {
+                        vUv = uv;
+                        // Seamless rising starlight confetti drift
+                        float spanY = 26.0;
+                        float y = mod(aOrigin.y + uTime * aSpeed + 12.0, spanY) - 12.0;
+                        float driftAng = uTime * 0.14 + aPhase;
+                        vec3 pos = vec3(
+                            aOrigin.x * cos(driftAng * 0.15) - aOrigin.z * sin(driftAng * 0.15) + sin(uTime * 0.6 + aPhase) * 0.75,
+                            y,
+                            aOrigin.x * sin(driftAng * 0.15) + aOrigin.z * cos(driftAng * 0.15) + cos(uTime * 0.5 + aPhase) * 0.75
+                        );
+
+                        vec3 rot = vec3(
+                            uTime * 0.7 + aPhase,
+                            uTime * 0.95 + aPhase * 1.4,
+                            sin(uTime * 0.6 + aPhase) * 0.8
+                        );
+                        vec3 worldPos = pos + rotEuler(rot) * (position * aScale);
+
+                        float edgeFade = smoothstep(-12.0, -8.5, y) * smoothstep(14.0, 10.0, y);
+                        float twinkle = 0.62 + 0.38 * sin(uTime * 2.2 + aPhase);
+                        vAlpha = edgeFade * twinkle * mix(0.88, 0.38, uFocusDim);
+                        vRimColor = aRimColor;
+                        vStarType = aStarType;
+
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying vec2 vUv;
+                    varying vec3 vRimColor;
+                    varying float vStarType;
+                    varying float vAlpha;
+
+                    ${GLSL_STAR_SDF}
+
+                    void main() {
+                        vec2 p = vUv - 0.5;
+                        float radial = length(p);
+                        if (radial > 0.5) discard;
+
+                        float d = mix(sdStar4(p, 0.38, 0.088), sdStar5(p, 0.34, 0.43), step(0.5, vStarType));
+                        float fillMask = smoothstep(0.008, -0.012, d);
+                        float rim = exp(-abs(d) * 32.0);
+                        float halo = exp(-max(d, 0.0) * 14.0) * 0.36 * (1.0 - fillMask) * smoothstep(0.5, 0.38, radial);
+
+                        float a = clamp(max(fillMask * 0.32, rim * 0.92 + halo), 0.0, 1.0) * vAlpha;
+                        if (a < 0.008) discard;
+
+                        vec3 fillCol = vRimColor * 0.38;
+                        vec3 edgeCol = vRimColor * 1.38;
+                        vec3 col = mix(fillCol, edgeCol, clamp(rim * 1.3 + (1.0 - fillMask), 0.0, 1.0));
+                        gl_FragColor = vec4(col, a);
+                    }
+                `
+            });
+
+            shaderMaterials.push(mat);
+            const embers = new THREE.InstancedMesh(baseGeo, mat, count);
+            embers.frustumCulled = false;
+            embers.renderOrder = 4;
+
+            const idMat = new THREE.Matrix4();
+            for (let i = 0; i < count; i++) embers.setMatrixAt(i, idMat);
+            embers.instanceMatrix.needsUpdate = true;
+
+            worldGroup.add(embers);
+        }
+
+        /* ---------------------------------------------------------------------
+           10. DELICATE DRAPED GARLAND THREADS (~3,200 MICRO PARTICLES, LOW ALPHA)
+           --------------------------------------------------------------------- */
+        function buildDrapedGarlands() {
+            const count = CONFIG.counts.garlandThreads;
+            const posTree = new Float32Array(count * 3);
+            const posScatter = new Float32Array(count * 3);
+            const progress = new Float32Array(count);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+            const randoms = new Float32Array(count);
+
+            const { yBottom, yTop } = CONFIG.tree;
+            const totalH = yTop - yBottom;
+            const turns = 3.75;
+
+            for (let i = 0; i < count; i++) {
+                const strand = i % 2;
+                const p = Math.floor(i / 2) / Math.floor(count / 2);
+                progress[i] = p;
+
+                const angle = p * Math.PI * 2 * turns + strand * Math.PI;
+                // Realistic catenary sag dipping gracefully between outer boughs
+                const sag = -Math.abs(Math.sin(angle * 4.5)) * (0.48 - p * 0.28);
+                const y = yBottom + 0.9 + p * (totalH - 1.5) + sag + (Math.random() - 0.5) * 0.14;
+                const hFrac = THREE.MathUtils.clamp((y - yBottom) / totalH, 0, 1);
+                const r = getSpruceRadius(hFrac) + 0.50 + (Math.random() - 0.5) * 0.16;
+
+                posTree[i * 3] = Math.cos(angle) * r;
+                posTree[i * 3 + 1] = y;
+                posTree[i * 3 + 2] = Math.sin(angle) * r;
+
+                const sc = sampleScatterPoint(10.0, 32.0, 0.74);
+                posScatter[i * 3] = sc.x;
+                posScatter[i * 3 + 1] = sc.y;
+                posScatter[i * 3 + 2] = sc.z;
+
+                sizes[i] = 0.85 + Math.random() * 1.05;
+                phases[i] = Math.random() * Math.PI * 2;
+                randoms[i] = Math.random();
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(posTree, 3));
+            geo.setAttribute('aPosTree', new THREE.BufferAttribute(posTree, 3));
+            geo.setAttribute('aPosScatter', new THREE.BufferAttribute(posScatter, 3));
+            geo.setAttribute('aProgress', new THREE.BufferAttribute(progress, 1));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.setAttribute('aRandom', new THREE.BufferAttribute(randoms, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                depthTest: true,
+                blending: THREE.NormalBlending, // Controlled refined glow — zero blowout
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },
+                    uFocusDim: { value: 0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: /* glsl */ `
+                    attribute vec3 aPosTree;
+                    attribute vec3 aPosScatter;
+                    attribute float aProgress;
+                    attribute float aSize;
+                    attribute float aPhase;
+                    attribute float aRandom;
+
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uFocusDim;
+                    uniform float uPixelRatio;
+
+                    varying float vShimmer;
+                    varying float vAlpha;
+
+                    ${GLSL_MORPH}
+
+                    void main() {
+                        vec3 pos = morphSpiral(aPosTree, aPosScatter, uMorph, aRandom);
+
+                        float treeWeight = 1.0 - smoothstep(0.0, 0.72, uMorph);
+                        float rDist = length(pos.xz);
+                        pos.x += sin(uTime * 0.8 + pos.y * 0.25 + pos.x * 0.15) * 0.14 * (rDist * 0.12) * treeWeight;
+                        pos.y += sin(uTime * 1.1 + aProgress * 14.0) * 0.05 * treeWeight;
+
+                        vec2 dirXZ = normalize(pos.xz + vec2(0.0001));
+                        pos.xz += dirXZ * (uFocusDim * 1.8);
+
+                        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mv;
+
+                        // Gentle slow upward-traveling candlelight shimmer wave
+                        float wave = pow(0.5 + 0.5 * sin(aProgress * 9.0 - uTime * 1.35), 2.8);
+                        float micro = 0.72 + 0.28 * sin(uTime * 2.4 + aPhase);
+                        vShimmer = wave;
+                        vAlpha = (0.28 + 0.44 * wave) * micro * mix(1.0, 0.36, uFocusDim);
+
+                        gl_PointSize = clamp(aSize * uPixelRatio * (118.0 / max(8.0, -mv.z)) * (0.85 + 0.35 * wave), 1.0, 12.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying float vShimmer;
+                    varying float vAlpha;
+                    void main() {
+                        vec2 uv = gl_PointCoord - 0.5;
+                        float d = length(uv);
+                        if (d > 0.5) discard;
+                        float g = exp(-d * d * 20.0);
+                        vec3 col = mix(vec3(0.88, 0.72, 0.40), vec3(1.22, 1.06, 0.76), vShimmer);
+                        gl_FragColor = vec4(col, g * vAlpha);
+                    }
+                `
+            });
+
+            shaderMaterials.push(mat);
+            const garlandPoints = new THREE.Points(geo, mat);
+            garlandPoints.renderOrder = 2;
+            worldGroup.add(garlandPoints);
+        }
+
+        /* ---------------------------------------------------------------------
+           11. SCULPTED DOUBLE-LAYERED TREE TOPPER STAR (y = +11.6) + 24 WREATH FLAKES
+           --------------------------------------------------------------------- */
+        function buildTreeTopperStar() {
+            topperGroup = new THREE.Group();
+            topperGroup.position.set(0, CONFIG.tree.topperY, 0);
+            worldGroup.add(topperGroup);
+
+            const makeTopperMat = (isFivePoint, rimHex) => {
+                const mat = new THREE.ShaderMaterial({
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.NormalBlending,
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uMorph: { value: 0 },
+                        uFocusDim: { value: 0 },
+                        uIsFive: { value: isFivePoint ? 1.0 : 0.0 },
+                        uRimCol: { value: new THREE.Color(rimHex) }
+                    },
+                    vertexShader: /* glsl */ `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: /* glsl */ `
+                        uniform float uTime;
+                        uniform float uMorph;
+                        uniform float uFocusDim;
+                        uniform float uIsFive;
+                        uniform vec3 uRimCol;
+                        varying vec2 vUv;
+
+                        ${GLSL_STAR_SDF}
+
+                        void main() {
+                            vec2 p = vUv - 0.5;
+                            float radial = length(p);
+                            if (radial > 0.5) discard;
+
+                            float d;
+                            if (uIsFive > 0.5) {
+                                d = sdStar5(p, 0.34, 0.42);
+                            } else {
+                                // Sculpted 8-point crystalline star (union of two orthogonal 4-point stars)
+                                float dA = sdStar4(p, 0.41, 0.082);
+                                vec2 pr = vec2(p.x * 0.70710678 - p.y * 0.70710678, p.x * 0.70710678 + p.y * 0.70710678);
+                                float dB = sdStar4(pr, 0.29, 0.070);
+                                d = min(dA, dB);
+                            }
+
+                            // Artistic hollow-rimmed crystalline filigree star — NEVER a blown-out white blob!
+                            float fillMask = smoothstep(0.006, -0.010, d);
+                            float innerCutout = smoothstep(-0.048, -0.085, d); // Translucent hollow center
+                            float ringFill = fillMask * (1.0 - innerCutout * 0.72);
+
+                            float breath = 0.90 + 0.14 * sin(uTime * 1.7 + uIsFive * 1.5);
+
+                            // Crisp luminous rim + inner filigree contour
+                            float outerRim = exp(-abs(d) * 44.0);
+                            float innerRim = exp(-abs(d + 0.055) * 48.0) * 0.52 * fillMask;
+                            float halo = exp(-max(d, 0.0) * 14.0) * 0.34 * (1.0 - fillMask) * smoothstep(0.5, 0.38, radial);
+
+                            vec3 glassCol = vec3(0.45, 0.34, 0.17) + uRimCol * 0.22;
+                            vec3 edgeCol = uRimCol * (1.36 * breath);
+
+                            float a = clamp(max(ringFill * 0.42, outerRim * 0.96 + innerRim * 0.65 + halo), 0.0, 1.0);
+                            a *= mix(1.0, 0.45, uMorph) * mix(1.0, 0.45, uFocusDim);
+                            if (a < 0.008) discard;
+
+                            float rimW = clamp(outerRim * 1.3 + innerRim * 0.8 + (1.0 - fillMask), 0.0, 1.0);
+                            vec3 col = mix(glassCol, edgeCol, rimW);
+                            gl_FragColor = vec4(col, a);
+                        }
+                    `
+                });
+                shaderMaterials.push(mat);
+                return mat;
+            };
+
+            // Layer A: Sculpted 8-point crystalline filigree star (crossed double planes for 3D richness)
+            const mat8 = makeTopperMat(false, '#ffe8b0');
+            topperLayerA = new THREE.Group();
+            const plane8A = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), mat8);
+            const plane8B = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), mat8);
+            plane8B.rotation.y = Math.PI * 0.5;
+            topperLayerA.add(plane8A, plane8B);
+            topperGroup.add(topperLayerA);
+
+            // Layer B: Counter-rotating crisp 5-point Christmas star nested cleanly inside
+            const mat5 = makeTopperMat(true, '#ffd078');
+            topperLayerB = new THREE.Group();
+            const plane5A = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.55), mat5);
+            const plane5B = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.55), mat5);
+            plane5B.rotation.y = Math.PI * 0.5;
+            plane5A.position.z = 0.06;
+            plane5B.position.x = 0.06;
+            topperLayerB.add(plane5A, plane5B);
+            topperGroup.add(topperLayerB);
+
+            // Orbiting wreath of 24 miniature luminous-edge star flakes around the topper
+            const wCount = CONFIG.counts.topperWreath;
+            const wGeo = new THREE.PlaneGeometry(1, 1);
+            const aAngle = new Float32Array(wCount);
+            const aRad   = new Float32Array(wCount);
+            const aElev  = new Float32Array(wCount);
+            const aScale = new Float32Array(wCount);
+            const aType  = new Float32Array(wCount);
+
+            for (let i = 0; i < wCount; i++) {
+                aAngle[i] = (i / wCount) * Math.PI * 2;
+                aRad[i]   = 1.45 + (i % 3) * 0.36;
+                aElev[i]  = Math.sin(i * 1.7) * 0.65;
+                aScale[i] = 0.22 + (i % 4) * 0.055;
+                aType[i]  = i % 2;
+            }
+            wGeo.setAttribute('aAngle', new THREE.InstancedBufferAttribute(aAngle, 1));
+            wGeo.setAttribute('aRad',   new THREE.InstancedBufferAttribute(aRad, 1));
+            wGeo.setAttribute('aElev',  new THREE.InstancedBufferAttribute(aElev, 1));
+            wGeo.setAttribute('aScale', new THREE.InstancedBufferAttribute(aScale, 1));
+            wGeo.setAttribute('aType',  new THREE.InstancedBufferAttribute(aType, 1));
+
+            const wreathMat = new THREE.ShaderMaterial({
+                side: THREE.DoubleSide,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMorph: { value: 0 },
+                    uFocusDim: { value: 0 }
+                },
+                vertexShader: /* glsl */ `
+                    attribute float aAngle;
+                    attribute float aRad;
+                    attribute float aElev;
+                    attribute float aScale;
+                    attribute float aType;
+
+                    uniform float uTime;
+                    uniform float uMorph;
+                    uniform float uFocusDim;
+
+                    varying vec2 vUv;
+                    varying float vType;
+                    varying float vAlpha;
+
+                    void main() {
+                        vUv = uv;
+                        vType = aType;
+
+                        float ang = aAngle + uTime * 0.42;
+                        float rad = aRad * (1.0 + uMorph * 1.8);
+                        vec3 center = vec3(cos(ang) * rad, aElev + sin(uTime * 1.3 + aAngle) * 0.16, sin(ang) * rad);
+
+                        // Subtle 3D tilt around Y
+                        float c = cos(ang * 1.5);
+                        float s = sin(ang * 1.5);
+                        vec3 local = vec3(position.x * c, position.y, position.x * s) * aScale;
+
+                        vAlpha = (0.65 + 0.35 * sin(uTime * 2.4 + aAngle * 2.0)) * mix(1.0, 0.4, uFocusDim);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(center + local, 1.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying vec2 vUv;
+                    varying float vType;
+                    varying float vAlpha;
+                    ${GLSL_STAR_SDF}
+                    void main() {
+                        vec2 p = vUv - 0.5;
+                        if (length(p) > 0.5) discard;
+                        float d = mix(sdStar4(p, 0.38, 0.088), sdStar5(p, 0.34, 0.43), step(0.5, vType));
+                        float fill = smoothstep(0.008, -0.012, d);
+                        float rim = exp(-abs(d) * 32.0);
+                        float a = clamp(max(fill * 0.32, rim * 0.94), 0.0, 1.0) * vAlpha;
+                        if (a < 0.01) discard;
+                        vec3 col = mix(vec3(0.55, 0.42, 0.18), vec3(1.42, 1.24, 0.84), clamp(rim * 1.3 + (1.0 - fill), 0.0, 1.0));
+                        gl_FragColor = vec4(col, a);
+                    }
+                `
+            });
+            shaderMaterials.push(wreathMat);
+
+            const wreath = new THREE.InstancedMesh(wGeo, wreathMat, wCount);
+            wreath.frustumCulled = false;
+            const idMat = new THREE.Matrix4();
+            for (let i = 0; i < wCount; i++) wreath.setMatrixAt(i, idMat);
+            wreath.instanceMatrix.needsUpdate = true;
+            topperGroup.add(wreath);
+        }
+
+        /* ---------------------------------------------------------------------
+           12. MULTI-PLANE REALISTIC SNOWFALL (~2,200 FEATHERY GPU PARTICLES)
+           --------------------------------------------------------------------- */
+        function buildRealisticSnowfall() {
+            const count = CONFIG.counts.snowfall;
+            const positions = new Float32Array(count * 3);
+            const speeds = new Float32Array(count);
+            const sizes = new Float32Array(count);
+            const phases = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3]     = (Math.random() - 0.5) * 92.0;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 54.0;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 74.0;
+
+                speeds[i] = 0.85 + Math.random() * 1.65;
+                sizes[i]  = 1.0 + Math.pow(Math.random(), 2.2) * 3.1;
+                phases[i] = Math.random() * Math.PI * 2;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('aSpeed',   new THREE.BufferAttribute(speeds, 1));
+            geo.setAttribute('aSize',    new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aPhase',   new THREE.BufferAttribute(phases, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uFocusDim: { value: 0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: /* glsl */ `
+                    attribute float aSpeed;
+                    attribute float aSize;
+                    attribute float aPhase;
+
+                    uniform float uTime;
+                    uniform float uFocusDim;
+                    uniform float uPixelRatio;
+
+                    varying float vNear;
+                    varying float vAlpha;
+
+                    void main() {
+                        vec3 pos = position;
+                        // Diagonal gentle winter breeze + seamless GPU wrapping
+                        float spanY = 54.0;
+                        float spanX = 92.0;
+                        pos.y = mod(pos.y - uTime * aSpeed + spanY * 0.5, spanY) - spanY * 0.5;
+                        pos.x = mod(pos.x + uTime * (0.42 + aSpeed * 0.18) + sin(uTime * 0.45 + aPhase) * 1.4 + spanX * 0.5, spanX) - spanX * 0.5;
+                        pos.z += cos(uTime * 0.36 + aPhase) * 0.85;
+
+                        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mv;
+
+                        float dist = max(6.0, -mv.z);
+                        vNear = smoothstep(30.0, 10.0, dist);
+
+                        gl_PointSize = clamp(aSize * uPixelRatio * (126.0 / dist) * (1.0 + vNear * 1.25), 1.2, 34.0);
+                        float boundFade = smoothstep(27.0, 19.0, abs(pos.y));
+                        vAlpha = mix(0.62, 0.24, vNear) * boundFade * mix(1.0, 0.55, uFocusDim);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    varying float vNear;
+                    varying float vAlpha;
+                    void main() {
+                        vec2 uv = gl_PointCoord - 0.5;
+                        float d = length(uv);
+                        if (d > 0.5) discard;
+                        float crisp = exp(-d * d * 22.0);
+                        float feathery = smoothstep(0.5, 0.12, d) * 0.82;
+                        float shape = mix(crisp, feathery, vNear);
+                        gl_FragColor = vec4(vec3(0.86, 0.92, 0.98), shape * vAlpha);
+                    }
+                `
+            });
+
+            shaderMaterials.push(mat);
+            const snowPoints = new THREE.Points(geo, mat);
+            snowPoints.renderOrder = 5;
+            scene.add(snowPoints);
+        }
+
+        /* ---------------------------------------------------------------------
+           13. MUSEUM-GRADE CHRISTMAS MEMORY CARDS (6 BESPOKE PROCEDURAL PAINTINGS)
+           --------------------------------------------------------------------- */
+        const DEFAULT_CARDS = [
+            { id: 'cabin',   title: 'Snow-lit Nordic Cabin · 雪夜木屋',   caption: 'NORDIC CABIN · 雪夜木屋' },
+            { id: 'window',  title: 'Candlelit Pine Window · 烛影松窗',   caption: 'PINE WINDOW · 烛影松窗' },
+            { id: 'lake',    title: 'Starry Winter Lake · 星辉冰湖',      caption: 'WINTER LAKE · 星辉冰湖' },
+            { id: 'holly',   title: 'Velvet Holly & Gold · 绯红冬青',     caption: 'VELVET HOLLY · 绯红冬青' },
+            { id: 'street',  title: 'Midnight Snowfall Street · 午夜雪街', caption: 'MIDNIGHT SNOW · 午夜雪街' },
+            { id: 'forest',  title: 'Frozen Moonlit Forest · 霜月松林',   caption: 'MOONLIT FOREST · 霜月松林' }
+        ];
+
+        function paintChristmasIllustration(ctx, id, x, y, w, h) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, w, h);
+            ctx.clip();
+
+            const cx = x + w * 0.5;
+            const cy = y + h * 0.5;
+
+            if (id === 'cabin') {
+                // Snow-lit Nordic Cabin under starry aurora sky
+                const sky = ctx.createLinearGradient(x, y, x, y + h);
+                sky.addColorStop(0, '#040b18');
+                sky.addColorStop(0.55, '#0c2036');
+                sky.addColorStop(1, '#122638');
+                ctx.fillStyle = sky;
+                ctx.fillRect(x, y, w, h);
+
+                // Subtle emerald-teal aurora whisper
+                const aur = ctx.createLinearGradient(x, y + 60, x + w, y + h * 0.42);
+                aur.addColorStop(0, 'rgba(38, 128, 108, 0)');
+                aur.addColorStop(0.5, 'rgba(56, 152, 128, 0.16)');
+                aur.addColorStop(1, 'rgba(38, 128, 108, 0)');
+                ctx.fillStyle = aur;
+                ctx.fillRect(x, y + 40, w, h * 0.38);
+
+                for (let i = 0; i < 60; i++) {
+                    const sx = x + ((Math.sin(i * 91.7) * 0.5 + 0.5) * w);
+                    const sy = y + ((Math.cos(i * 43.3) * 0.5 + 0.5) * h * 0.52);
+                    ctx.fillStyle = `rgba(255, 245, 224, ${0.25 + (i % 5) * 0.14})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, i % 8 === 0 ? 1.8 : 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Distant pine treeline
+                ctx.fillStyle = '#071716';
+                for (let i = 0; i < 18; i++) {
+                    const px = x + (i / 17) * w;
+                    const ph = 110 + Math.sin(i * 2.4) * 38;
+                    ctx.beginPath();
+                    ctx.moveTo(px, y + h - ph - 84);
+                    ctx.lineTo(px - 36, y + h - 64);
+                    ctx.lineTo(px + 36, y + h - 64);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Snowbank foreground
+                const snow = ctx.createLinearGradient(x, y + h - 130, x, y + h);
+                snow.addColorStop(0, '#1f3247');
+                snow.addColorStop(1, '#0d1826');
+                ctx.fillStyle = snow;
+                ctx.beginPath();
+                ctx.ellipse(cx, y + h + 16, w * 0.72, 134, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                // Nordic timber cabin & glowing snow reflection
+                const cabW = 152, cabH = 92;
+                const cabX = cx - cabW / 2, cabY = y + h - 186;
+                const spill = ctx.createRadialGradient(cx, cabY + 92, 6, cx, cabY + 120, 140);
+                spill.addColorStop(0, 'rgba(255, 198, 108, 0.48)');
+                spill.addColorStop(0.55, 'rgba(245, 165, 76, 0.15)');
+                spill.addColorStop(1, 'rgba(245, 165, 76, 0)');
+                ctx.fillStyle = spill;
+                ctx.fillRect(x, cabY, w, h);
+
+                ctx.fillStyle = '#151217';
+                ctx.fillRect(cabX + 106, cabY - 46, 18, 42);
+                ctx.fillRect(cabX, cabY, cabW, cabH);
+                ctx.beginPath();
+                ctx.moveTo(cabX - 24, cabY + 6);
+                ctx.lineTo(cx, cabY - 62);
+                ctx.lineTo(cabX + cabW + 24, cabY + 6);
+                ctx.closePath();
+                ctx.fillStyle = '#0f1622';
+                ctx.fill();
+
+                ctx.strokeStyle = '#c8d9e6';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(cabX - 20, cabY + 2);
+                ctx.lineTo(cx, cabY - 60);
+                ctx.lineTo(cabX + cabW + 20, cabY + 2);
+                ctx.stroke();
+
+                // Glowing golden cabin window
+                ctx.fillStyle = '#f8d68a';
+                ctx.fillRect(cx - 22, cabY + 26, 44, 38);
+                ctx.strokeStyle = '#221712';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(cx - 22, cabY + 26, 44, 38);
+                ctx.beginPath();
+                ctx.moveTo(cx, cabY + 26); ctx.lineTo(cx, cabY + 64);
+                ctx.moveTo(cx - 22, cabY + 45); ctx.lineTo(cx + 22, cabY + 45);
+                ctx.stroke();
+            } else if (id === 'window') {
+                // Candlelit Pine Window looking into winter snowfall
+                const outside = ctx.createLinearGradient(x, y, x, y + h);
+                outside.addColorStop(0, '#071224');
+                outside.addColorStop(1, '#102138');
+                ctx.fillStyle = outside;
+                ctx.fillRect(x, y, w, h);
+
+                // Snowflakes outside glass
+                for (let i = 0; i < 95; i++) {
+                    const fx = x + ((Math.sin(i * 63.1) * 0.5 + 0.5) * w);
+                    const fy = y + ((Math.cos(i * 119.7) * 0.5 + 0.5) * h);
+                    ctx.fillStyle = `rgba(218, 234, 248, ${0.22 + (i % 4) * 0.14})`;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, 1.3 + (i % 3) * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Warm timber window frame & mullions
+                ctx.strokeStyle = '#1d1410';
+                ctx.lineWidth = 18;
+                ctx.strokeRect(x + 28, y + 28, w - 56, h - 110);
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.moveTo(cx, y + 28); ctx.lineTo(cx, y + h - 82);
+                ctx.moveTo(x + 28, cy - 20); ctx.lineTo(x + w - 28, cy - 20);
+                ctx.stroke();
+
+                // Window sill
+                ctx.fillStyle = '#1b130f';
+                ctx.fillRect(x, y + h - 92, w, 92);
+
+                // Warm candlelight aura & taper candle
+                const fy = y + h - 255;
+                const aura = ctx.createRadialGradient(cx, fy, 4, cx, fy, 175);
+                aura.addColorStop(0, 'rgba(255, 242, 204, 0.92)');
+                aura.addColorStop(0.24, 'rgba(255, 192, 96, 0.44)');
+                aura.addColorStop(0.62, 'rgba(215, 118, 46, 0.10)');
+                aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(cx, fy, 175, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e8dcc6';
+                ctx.fillRect(cx - 14, fy + 26, 28, 148);
+                ctx.beginPath();
+                ctx.moveTo(cx, fy - 24);
+                ctx.bezierCurveTo(cx + 13, fy - 2, cx + 12, fy + 18, cx, fy + 20);
+                ctx.bezierCurveTo(cx - 12, fy + 18, cx - 13, fy - 2, cx, fy - 24);
+                ctx.fillStyle = '#ffe094';
+                ctx.fill();
+
+                // Pine wreath sprigs & ruby berries on sill
+                ctx.strokeStyle = '#19452e';
+                ctx.lineWidth = 2.5;
+                for (let k = -10; k <= 10; k++) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx + k * 14, y + h - 86);
+                    ctx.lineTo(cx + k * 17, y + h - 112 - Math.abs(k % 3) * 7);
+                    ctx.stroke();
+                }
+                [-95, -52, 48, 88].forEach((dx) => {
+                    ctx.fillStyle = '#b82538';
+                    ctx.beginPath();
+                    ctx.arc(cx + dx, y + h - 94, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else if (id === 'lake') {
+                // Starry Winter Lake with golden celestial reflections
+                const sky = ctx.createLinearGradient(x, y, x, y + h);
+                sky.addColorStop(0, '#040a16');
+                sky.addColorStop(0.52, '#0c1d34');
+                sky.addColorStop(0.53, '#081526');
+                sky.addColorStop(1, '#040912');
+                ctx.fillStyle = sky;
+                ctx.fillRect(x, y, w, h);
+
+                const horizonY = y + h * 0.53;
+                // Luminous crescent moon & soft reflection on frozen water
+                const mx = cx + 22, my = y + h * 0.25;
+                const mHalo = ctx.createRadialGradient(mx, my, 10, mx, my, 130);
+                mHalo.addColorStop(0, 'rgba(242, 224, 178, 0.34)');
+                mHalo.addColorStop(1, 'rgba(242, 224, 178, 0)');
+                ctx.fillStyle = mHalo;
+                ctx.beginPath();
+                ctx.arc(mx, my, 130, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f5ead4';
+                ctx.beginPath();
+                ctx.arc(mx, my, 34, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#081528';
+                ctx.beginPath();
+                ctx.arc(mx + 14, my - 8, 31, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Snowy distant mountain silhouette
+                ctx.fillStyle = '#0a1829';
+                ctx.beginPath();
+                ctx.moveTo(x, horizonY);
+                for (let px = 0; px <= w; px += 14) {
+                    const mh = 34 + Math.sin(px * 0.016) * 28 + Math.cos(px * 0.037) * 14;
+                    ctx.lineTo(x + px, horizonY - mh);
+                }
+                ctx.lineTo(x + w, horizonY);
+                ctx.closePath();
+                ctx.fill();
+
+                // Shimmering vertical light strokes reflected on frozen lake
+                for (let i = 0; i < 48; i++) {
+                    const ry = horizonY + 12 + (i / 48) * (h * 0.42);
+                    const rw = 16 + (i / 48) * 62 + Math.sin(i * 3.1) * 14;
+                    ctx.fillStyle = `rgba(245, 218, 152, ${0.26 * (1 - i / 56)})`;
+                    ctx.fillRect(mx - rw / 2, ry, rw, 2.2);
+                }
+
+                // Sharp 4-point reflected star glints
+                for (let i = 0; i < 55; i++) {
+                    const sx = x + ((Math.sin(i * 81.2) * 0.5 + 0.5) * w);
+                    const sy = y + ((Math.cos(i * 37.9) * 0.5 + 0.5) * (horizonY - y - 24));
+                    ctx.fillStyle = `rgba(255, 244, 218, ${0.3 + (i % 5) * 0.14})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, i % 7 === 0 ? 1.9 : 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (id === 'holly') {
+                // Velvet Holly & Champagne Gold botanical Christmas still-life
+                const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, h * 0.72);
+                bg.addColorStop(0, '#2a0c15');
+                bg.addColorStop(0.55, '#14080e');
+                bg.addColorStop(1, '#07050a');
+                ctx.fillStyle = bg;
+                ctx.fillRect(x, y, w, h);
+
+                // Golden luminous star outline emblem in background
+                ctx.save();
+                ctx.translate(cx, cy - 18);
+                ctx.strokeStyle = 'rgba(242, 206, 130, 0.58)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const ang = (i * Math.PI) / 4 - Math.PI / 2;
+                    const rad = i % 2 === 0 ? 156 : 42;
+                    const px = Math.cos(ang) * rad;
+                    const py = Math.sin(ang) * rad;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.stroke();
+
+                // Botanical evergreen holly leaves radiating gracefully
+                const drawLeaf = (angle, len) => {
+                    ctx.save();
+                    ctx.rotate(angle);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(len * 0.35, -34, len * 0.72, -26, len, 0);
+                    ctx.bezierCurveTo(len * 0.72, 26, len * 0.35, 34, 0, 0);
+                    const lg = ctx.createLinearGradient(0, 0, len, 0);
+                    lg.addColorStop(0, '#0a291b');
+                    lg.addColorStop(1, '#1e5e3f');
+                    ctx.fillStyle = lg;
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(235, 205, 145, 0.45)';
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+                    ctx.restore();
+                };
+                [-2.4, -1.7, -0.75, 0.3, 1.35, 2.55].forEach((a, idx) => drawLeaf(a, 118 + (idx % 2) * 24));
+
+                // Velvet ruby holly berries cluster with warm specular highlight
+                [[-14, -10], [16, -6], [0, 14], [-6, -24], [18, 16]].forEach(([bx, by]) => {
+                    const bg2 = ctx.createRadialGradient(bx - 4, by - 4, 2, bx, by, 14);
+                    bg2.addColorStop(0, '#ff6e7e');
+                    bg2.addColorStop(0.5, '#c42136');
+                    bg2.addColorStop(1, '#5c0816');
+                    ctx.fillStyle = bg2;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            } else if (id === 'street') {
+                // Midnight Snowfall Street with glowing vintage lantern
+                const bg = ctx.createLinearGradient(x, y, x, y + h);
+                bg.addColorStop(0, '#070e1c');
+                bg.addColorStop(0.6, '#121d2e');
+                bg.addColorStop(1, '#090d16');
+                ctx.fillStyle = bg;
+                ctx.fillRect(x, y, w, h);
+
+                const lx = cx + 26, ly = y + h * 0.36;
+                const halo = ctx.createRadialGradient(lx, ly, 8, lx, ly, 195);
+                halo.addColorStop(0, 'rgba(255, 238, 194, 0.92)');
+                halo.addColorStop(0.25, 'rgba(255, 192, 102, 0.42)');
+                halo.addColorStop(0.6, 'rgba(220, 136, 56, 0.10)');
+                halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 195, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#0c1018';
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.moveTo(lx, ly + 28);
+                ctx.lineTo(lx, y + h);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(lx - 18, ly - 15);
+                ctx.lineTo(lx + 18, ly - 15);
+                ctx.lineTo(lx + 12, ly + 20);
+                ctx.lineTo(lx - 12, ly + 20);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(255, 236, 184, 0.9)';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0c1018';
+                ctx.beginPath();
+                ctx.moveTo(lx - 24, ly - 15);
+                ctx.quadraticCurveTo(lx, ly - 40, lx + 24, ly - 15);
+                ctx.closePath();
+                ctx.fill();
+
+                for (let i = 0; i < 105; i++) {
+                    const fx = x + ((Math.sin(i * 71.9) * 0.5 + 0.5) * w);
+                    const fy = y + ((Math.cos(i * 113.3) * 0.5 + 0.5) * h);
+                    const d = Math.hypot(fx - lx, fy - ly);
+                    const warm = Math.max(0, 1 - d / 200);
+                    ctx.fillStyle = warm > 0.3
+                        ? `rgba(255, 232, 186, ${0.32 + warm * 0.5})`
+                        : `rgba(210, 226, 244, ${0.18 + (i % 3) * 0.1})`;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, 1.2 + (i % 4) * 1.0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Frozen Moonlit Forest with delicate golden star silhouettes
+                const bg = ctx.createLinearGradient(x, y, x, y + h);
+                bg.addColorStop(0, '#040a16');
+                bg.addColorStop(0.55, '#0c2032');
+                bg.addColorStop(1, '#08181c');
+                ctx.fillStyle = bg;
+                ctx.fillRect(x, y, w, h);
+
+                // Full winter moon behind frost haze
+                const my = y + h * 0.29;
+                const glow = ctx.createRadialGradient(cx, my, 18, cx, my, 175);
+                glow.addColorStop(0, 'rgba(232, 242, 252, 0.45)');
+                glow.addColorStop(0.45, 'rgba(162, 196, 228, 0.16)');
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(cx, my, 175, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e9f0f7';
+                ctx.beginPath();
+                ctx.arc(cx, my, 38, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Layered frosted spruce tree silhouettes
+                const drawTree = (tx, baseY, treeH, col) => {
+                    ctx.fillStyle = col;
+                    for (let tier = 0; tier < 4; tier++) {
+                        const ty = baseY - treeH * (0.22 + tier * 0.22);
+                        const tw = (1.15 - tier * 0.22) * treeH * 0.26;
+                        ctx.beginPath();
+                        ctx.moveTo(tx, ty - treeH * 0.34);
+                        ctx.lineTo(tx - tw, ty);
+                        ctx.lineTo(tx + tw, ty);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                };
+                drawTree(x + w * 0.20, y + h, 280, '#0a1f24');
+                drawTree(x + w * 0.80, y + h, 260, '#0a1f24');
+                drawTree(x + w * 0.38, y + h, 210, '#0d292d');
+                drawTree(x + w * 0.64, y + h, 230, '#0d292d');
+                drawTree(x + w * 0.08, y + h, 340, '#051314');
+                drawTree(x + w * 0.92, y + h, 320, '#051314');
+
+                // Tiny 4-point golden stars drifting above the forest
+                ctx.strokeStyle = 'rgba(247, 217, 140, 0.82)';
+                ctx.lineWidth = 1.4;
+                [[0.26, 0.22, 11], [0.74, 0.18, 13], [0.68, 0.39, 9], [0.32, 0.44, 8]].forEach(([fx, fy, r]) => {
+                    const sx = x + w * fx, sy = y + h * fy;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy - r); ctx.lineTo(sx, sy + r);
+                    ctx.moveTo(sx - r, sy); ctx.lineTo(sx + r, sy);
+                    ctx.stroke();
+                });
+            }
+
+            ctx.restore();
+        }
+
+        function buildMemoryCardTexture({ image = null, artId = null, caption = 'WINTER MEMORY' }) {
+            const cardW = 680;
+            const cardH = 850;
+            const canvas = document.createElement('canvas');
+            canvas.width = cardW;
+            canvas.height = cardH;
+            const ctx = canvas.getContext('2d');
+
+            // Textured warm-ivory cotton-rag paper (calibrated luminance so cards stay rich and crisp)
+            const paper = ctx.createLinearGradient(0, 0, cardW, cardH);
+            paper.addColorStop(0, '#dcd3c2');
+            paper.addColorStop(0.5, '#d4cab6');
+            paper.addColorStop(1, '#c8bda6');
+            ctx.fillStyle = paper;
+            ctx.fillRect(0, 0, cardW, cardH);
+
+            // Fine tactile cotton-rag paper fibers
+            ctx.fillStyle = 'rgba(72, 58, 40, 0.032)';
+            for (let i = 0; i < 650; i++) {
+                const gx = (Math.sin(i * 41.3) * 0.5 + 0.5) * cardW;
+                const gy = (Math.cos(i * 87.9) * 0.5 + 0.5) * cardH;
+                ctx.fillRect(gx, gy, 2, 2);
+            }
+
+            const padX = 46;
+            const padTop = 48;
+            const artW = cardW - padX * 2;
+            const artH = 656;
+
+            if (image) {
+                ctx.fillStyle = '#0f131b';
+                ctx.fillRect(padX, padTop, artW, artH);
+                const imgAspect = image.width / image.height;
+                const boxAspect = artW / artH;
+                let sx = 0, sy = 0, sw = image.width, sh = image.height;
+                if (imgAspect > boxAspect) {
+                    sw = image.height * boxAspect;
+                    sx = (image.width - sw) * 0.5;
+                } else {
+                    sh = image.width / boxAspect;
+                    sy = (image.height - sh) * 0.5;
+                }
+                ctx.drawImage(image, sx, sy, sw, sh, padX, padTop, artW, artH);
+            } else if (artId) {
+                paintChristmasIllustration(ctx, artId, padX, padTop, artW, artH);
+            }
+
+            // Inner champagne hairline mat rule
+            ctx.strokeStyle = 'rgba(165, 132, 72, 0.54)';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(padX - 6, padTop - 6, artW + 12, artH + 12);
+
+            // Editorial serif caption in lower cotton-rag margin
+            ctx.fillStyle = '#382f24';
+            ctx.font = '400 22px "Cormorant Garamond", "Noto Serif SC", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(caption, cardW / 2, padTop + artH + 74);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        // Custom shader for the razor-thin glowing champagne-gold border matching our star flakes
+        function createCardShaderMaterial(texture) {
+            return new THREE.ShaderMaterial({
+                transparent: true,
+                toneMapped: false, // Keeps fine-art photos crisp, rich, and never washed out!
+                uniforms: {
+                    uMap: { value: texture },
+                    uBorderGlow: { value: 1.0 }
+                },
+                vertexShader: /* glsl */ `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: /* glsl */ `
+                    uniform sampler2D uMap;
+                    uniform float uBorderGlow;
+                    varying vec2 vUv;
+
+                    void main() {
+                        vec4 texCol = texture2D(uMap, vUv);
+                        // Calibrated gentle richness so bright paper areas never trip the 0.86 bloom threshold
+                        vec3 baseCol = texCol.rgb * 0.86;
+
+                        // Razor-thin glowing champagne-gold outer edge matching the star-flake aesthetic
+                        vec2 edgeDist = min(vUv, 1.0 - vUv);
+                        float dEdge = min(edgeDist.x * 1.0, edgeDist.y * 1.25);
+                        float rim = exp(-dEdge * 135.0);
+                        vec3 goldRim = vec3(1.16, 0.98, 0.66) * uBorderGlow;
+
+                        vec3 col = mix(baseCol, goldRim, clamp(rim * 0.92, 0.0, 1.0));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+        }
+
+        const cardBackMat = new THREE.MeshBasicMaterial({
+            color: 0xbcb19d,
+            toneMapped: false
+        });
+
+        function createMemoryCard(texture, title) {
+            const group = new THREE.Group();
+            const cardW = 2.02;
+            const cardH = 2.52;
+
+            const frontMat = createCardShaderMaterial(texture);
+            const frontMesh = new THREE.Mesh(new THREE.PlaneGeometry(cardW, cardH), frontMat);
+            frontMesh.position.z = 0.008;
+            group.add(frontMesh);
+
+            const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(cardW, cardH), cardBackMat);
+            backMesh.rotation.y = Math.PI;
+            backMesh.position.z = -0.008;
+            group.add(backMesh);
+
+            const baseScale = 0.86;
+            group.scale.setScalar(baseScale);
+            group.renderOrder = 6;
+            photoGroup.add(group);
+
+            const card = {
+                group,
+                frontMat,
+                title,
+                baseScale,
+                posTree: new THREE.Vector3(),
+                posScatter: sampleScatterPoint(10.2, 21.5, 0.72),
+                currentPos: new THREE.Vector3(),
+                spin: new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.22,
+                    (Math.random() - 0.5) * 0.26,
+                    (Math.random() - 0.5) * 0.14
+                )
+            };
+
+            photoCards.push(card);
+            layoutCardsOnSpiral();
+            card.currentPos.copy(card.posTree);
+            group.position.copy(card.posTree);
+        }
+
+        function layoutCardsOnSpiral() {
+            const n = photoCards.length;
+            if (!n) return;
+
+            const { yBottom, yTop } = CONFIG.tree;
+            const totalH = yTop - yBottom;
+            const usableH = totalH * 0.72;
+            const startY = yBottom + 2.2;
+            const turns = Math.max(1.6, Math.min(3.0, n * 0.28));
+
+            photoCards.forEach((card, i) => {
+                const f = n === 1 ? 0.5 : i / (n - 1);
+                const y = startY + f * usableH;
+                const hFrac = THREE.MathUtils.clamp((y - yBottom) / totalH, 0, 1);
+                const r = getSpruceRadius(hFrac) + 2.15;
+                const angle = f * Math.PI * 2 * turns + 0.45;
+                card.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+            });
+        }
+
+        function clearMemoryCards() {
+            while (photoCards.length > 0) {
+                const card = photoCards.pop();
+                photoGroup.remove(card.group);
+                card.group.traverse((child) => {
+                    if (child.isMesh) {
+                        child.geometry.dispose();
+                        if (child.material && child.material.uniforms && child.material.uniforms.uMap) {
+                            child.material.uniforms.uMap.value.dispose();
+                            child.material.dispose();
+                        }
+                    }
+                });
+            }
+            STATE.focusIndex = 0;
+        }
+
+        function loadDefaultMemories() {
+            clearMemoryCards();
+            STATE.hasCustomPhotos = false;
+            DEFAULT_CARDS.forEach((item) => {
+                const tex = buildMemoryCardTexture({ artId: item.id, caption: item.caption });
+                createMemoryCard(tex, item.title);
+            });
+            updateFocusHUD();
+        }
+
+        function handlePhotoUpload(e) {
+            const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+            e.target.value = '';
+            if (!files.length) return;
+
+            if (!STATE.hasCustomPhotos) {
+                clearMemoryCards();
+                STATE.hasCustomPhotos = true;
+            }
+
+            let loaded = 0;
+            files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 24) || 'Winter Memory';
+                        const tex = buildMemoryCardTexture({ image: img, caption: cleanTitle });
+                        createMemoryCard(tex, cleanTitle);
+                        loaded++;
+                        if (loaded === files.length) {
+                            updateFocusHUD();
+                            showToast(`已装裱 ${loaded} 张冬夜记忆`);
+                        }
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /* ---------------------------------------------------------------------
+           14. MODE SWITCHING & FOCUS HUD CONTROLS
+           --------------------------------------------------------------------- */
+        function updateFocusHUD() {
+            const visible = STATE.mode === 'FOCUS' && photoCards.length > 0;
+            DOM.focusPrev.classList.toggle('visible', visible && photoCards.length > 1);
+            DOM.focusNext.classList.toggle('visible', visible && photoCards.length > 1);
+            DOM.focusMetaBar.classList.toggle('visible', visible);
+
+            if (photoCards.length > 0) {
+                const idx = THREE.MathUtils.clamp(STATE.focusIndex, 0, photoCards.length - 1);
+                DOM.focusCounter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(photoCards.length).padStart(2, '0')}`;
+                DOM.focusCaption.textContent = photoCards[idx].title;
+            }
+        }
+
+        function setMode(nextMode, focusIdx = null) {
+            if (nextMode === 'FOCUS' && photoCards.length === 0) {
+                showToast('请先上传照片进入拾光模式');
+                return;
+            }
+
+            if (nextMode === 'FOCUS' && STATE.mode !== 'FOCUS') {
+                STATE.previousMode = STATE.mode;
+            }
+
+            STATE.mode = nextMode;
+
+            if (nextMode === 'TREE') {
+                STATE.targetMorph = 0.0;
+            } else if (nextMode === 'SCATTER') {
+                STATE.targetMorph = 1.0;
+            } else if (nextMode === 'FOCUS') {
+                STATE.targetMorph = STATE.previousMode === 'SCATTER' ? 1.0 : 0.18;
+                if (typeof focusIdx === 'number') {
+                    STATE.focusIndex = (focusIdx + photoCards.length) % photoCards.length;
+                } else {
+                    STATE.focusIndex = Math.floor(Math.random() * photoCards.length);
+                }
+            }
+
+            DOM.modeBtns.forEach((btn) => {
+                const active = btn.dataset.mode === nextMode;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-selected', String(active));
+            });
+
+            updateFocusHUD();
+        }
+
+        function stepFocus(delta) {
+            if (!photoCards.length) return;
+            if (STATE.mode !== 'FOCUS') {
+                setMode('FOCUS', 0);
+                return;
+            }
+            STATE.focusIndex = (STATE.focusIndex + delta + photoCards.length) % photoCards.length;
+            updateFocusHUD();
+        }
+
+        function exitFocus() {
+            if (STATE.mode === 'FOCUS') {
+                setMode('TREE');
+            }
+        }
+
+        function toggleZenMode() {
+            STATE.zenMode = !STATE.zenMode;
+            DOM.uiLayer.classList.toggle('zen-hidden', STATE.zenMode);
+            DOM.zenRestore.classList.toggle('available', STATE.zenMode);
+            if (STATE.zenMode) {
+                showToast('已进入纯净模式 · 按 H 键恢复', 1900);
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           15. POINTER, TOUCH, ZOOM, RAYCAST & KEYBOARD INTERACTIONS
+           --------------------------------------------------------------------- */
+        function setupEvents() {
+            const el = DOM.container;
+
+            el.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                STATE.pointer.dragging = true;
+                STATE.pointer.startX = e.clientX;
+                STATE.pointer.startY = e.clientY;
+                STATE.pointer.lastX = e.clientX;
+                STATE.pointer.lastY = e.clientY;
+                STATE.velocity.x = 0;
+                STATE.velocity.y = 0;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                STATE.cursor.x = (e.clientX / window.innerWidth) * 2 - 1;
+                STATE.cursor.y = (e.clientY / window.innerHeight) * 2 - 1;
+
+                if (!STATE.pointer.dragging) return;
+                const dx = e.clientX - STATE.pointer.lastX;
+                const dy = e.clientY - STATE.pointer.lastY;
+
+                const dRotY = dx * 0.0052;
+                const dRotX = dy * 0.0025;
+
+                STATE.rotation.y += dRotY;
+                STATE.rotation.x = THREE.MathUtils.clamp(STATE.rotation.x + dRotX, -0.48, 0.48);
+
+                STATE.velocity.y = THREE.MathUtils.lerp(STATE.velocity.y, dRotY * 45, 0.45);
+                STATE.velocity.x = THREE.MathUtils.lerp(STATE.velocity.x, dRotX * 45, 0.45);
+
+                STATE.pointer.lastX = e.clientX;
+                STATE.pointer.lastY = e.clientY;
+            });
+
+            window.addEventListener('pointerup', () => {
+                STATE.pointer.dragging = false;
+            });
+
+            // Click raycast photo selection / click empty space to return to TREE
+            el.addEventListener('click', (e) => {
+                const moved = Math.hypot(e.clientX - STATE.pointer.startX, e.clientY - STATE.pointer.startY);
+                if (moved > 9) return;
+
+                pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(pointerNDC, camera);
+
+                const hits = raycaster.intersectObjects(photoGroup.children, true);
+                if (hits.length > 0) {
+                    let obj = hits[0].object;
+                    while (obj.parent && obj.parent !== photoGroup) {
+                        obj = obj.parent;
+                    }
+                    const idx = photoCards.findIndex((c) => c.group === obj);
+                    if (idx !== -1) {
+                        setMode('FOCUS', idx);
+                        return;
+                    }
+                }
+
+                if (STATE.mode === 'FOCUS') {
+                    exitFocus();
+                }
+            });
+
+            // Double-click toggles TREE <-> SCATTER
+            el.addEventListener('dblclick', () => {
+                setMode(STATE.mode === 'SCATTER' ? 'TREE' : 'SCATTER');
+            });
+
+            // Two-finger pinch zoom & double-tap toggle on touchscreens
+            el.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    STATE.pointer.dragging = false;
+                    STATE.pointer.pinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+
+            el.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && STATE.pointer.pinchDist > 0) {
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const delta = STATE.pointer.pinchDist - dist;
+                    STATE.targetCameraZ = THREE.MathUtils.clamp(
+                        STATE.targetCameraZ + delta * 0.085,
+                        CONFIG.camera.minZ,
+                        CONFIG.camera.maxZ
+                    );
+                    STATE.pointer.pinchDist = dist;
+                }
+            }, { passive: true });
+
+            el.addEventListener('touchend', (e) => {
+                if (e.touches.length < 2) STATE.pointer.pinchDist = 0;
+                if (e.changedTouches.length === 1 && e.touches.length === 0) {
+                    const now = performance.now();
+                    if (now - STATE.pointer.lastTap < 280) {
+                        setMode(STATE.mode === 'SCATTER' ? 'TREE' : 'SCATTER');
+                        STATE.pointer.lastTap = 0;
+                    } else {
+                        STATE.pointer.lastTap = now;
+                    }
+                }
+            }, { passive: true });
+
+            // Smooth mouse wheel zoom (clamped 20..62)
+            el.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                STATE.targetCameraZ = THREE.MathUtils.clamp(
+                    STATE.targetCameraZ + e.deltaY * 0.032,
+                    CONFIG.camera.minZ,
+                    CONFIG.camera.maxZ
+                );
+            }, { passive: false });
+
+            // Mode dock listeners
+            DOM.modeBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const m = btn.dataset.mode;
+                    if (m === 'FOCUS' && STATE.mode === 'FOCUS') stepFocus(1);
+                    else setMode(m);
+                });
+            });
+
+            // Focus navigation & close
+            DOM.focusPrev.addEventListener('click', () => stepFocus(-1));
+            DOM.focusNext.addEventListener('click', () => stepFocus(1));
+            DOM.focusClose.addEventListener('click', exitFocus);
+
+            // File & folder upload
+            DOM.fileInput.addEventListener('change', handlePhotoUpload);
+            DOM.folderInput.addEventListener('change', handlePhotoUpload);
+
+            // Top-right pills
+            DOM.gestureBtn.addEventListener('click', toggleHandGestures);
+            DOM.audioBtn.addEventListener('click', toggleMusicBox);
+            DOM.zenBtn.addEventListener('click', toggleZenMode);
+            DOM.zenRestore.addEventListener('click', toggleZenMode);
+
+            // Keyboard shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                const k = e.key.toLowerCase();
+                if (k === 'h') toggleZenMode();
+                else if (k === '1') setMode('TREE');
+                else if (k === '2') setMode('SCATTER');
+                else if (k === '3') {
+                    if (STATE.mode === 'FOCUS') stepFocus(1);
+                    else setMode('FOCUS');
+                } else if (e.key === 'ArrowRight' && STATE.mode === 'FOCUS') stepFocus(1);
+                else if (e.key === 'ArrowLeft' && STATE.mode === 'FOCUS') stepFocus(-1);
+                else if (e.key === 'Escape') exitFocus();
+            });
+
+            // Responsive resize handler
+            window.addEventListener('resize', () => {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+                composer.setSize(w, h);
+                bloomPass.resolution.set(w, h);
+
+                const dpr = Math.min(window.devicePixelRatio, 2);
+                shaderMaterials.forEach((m) => {
+                    if (m.uniforms && m.uniforms.uPixelRatio) {
+                        m.uniforms.uPixelRatio.value = dpr;
+                    }
+                });
+            });
+        }
+
+        /* ---------------------------------------------------------------------
+           16. LAZY-LOADED MEDIAPIPE HAND GESTURES
+           --------------------------------------------------------------------- */
+        async function toggleHandGestures() {
+            if (STATE.gesture.loading) return;
+
+            if (STATE.gesture.active) {
+                stopHandGestures();
+                showToast('已关闭手势控制');
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('当前浏览器环境不支持摄像头手势');
+                return;
+            }
+
+            STATE.gesture.loading = true;
+            DOM.gestureBtn.classList.add('is-active');
+            DOM.webcamStatus.textContent = '正在加载视觉模型...';
+            DOM.webcamPill.classList.add('visible');
+
+            try {
+                if (!handLandmarker) {
+                    const mp = await import('@mediapipe/tasks-vision');
+                    const vision = await mp.FilesetResolver.forVisionTasks(
+                        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+                    );
+                    handLandmarker = await mp.HandLandmarker.createFromOptions(vision, {
+                        baseOptions: {
+                            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+                            delegate: 'GPU'
+                        },
+                        runningMode: 'VIDEO',
+                        numHands: 1
+                    });
+                }
+
+                webcamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }
+                });
+                DOM.webcamVideo.srcObject = webcamStream;
+                await DOM.webcamVideo.play();
+
+                STATE.gesture.active = true;
+                STATE.gesture.loading = false;
+                DOM.webcamStatus.textContent = '请伸出手掌';
+                showToast('手势已就绪 · 握拳圣诞树 / 张掌星海 / 捏合拾光', 3600);
+                runGestureLoop();
+            } catch (err) {
+                console.warn('MediaPipe HandLandmarker error:', err);
+                STATE.gesture.loading = false;
+                stopHandGestures();
+                const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+                showToast(denied ? '摄像头访问权限被拒绝' : '摄像头需在 HTTPS 安全环境下启用');
+            }
+        }
+
+        function stopHandGestures() {
+            STATE.gesture.active = false;
+            STATE.gesture.detected = false;
+            if (gestureRaf) {
+                cancelAnimationFrame(gestureRaf);
+                gestureRaf = null;
+            }
+            if (webcamStream) {
+                webcamStream.getTracks().forEach((t) => t.stop());
+                webcamStream = null;
+            }
+            DOM.webcamVideo.srcObject = null;
+            DOM.gestureBtn.classList.remove('is-active');
+            DOM.webcamPill.classList.remove('visible');
+        }
+
+        function runGestureLoop() {
+            if (!STATE.gesture.active) return;
+
+            if (handLandmarker && DOM.webcamVideo.readyState >= 2 && DOM.webcamVideo.currentTime !== lastVideoTime) {
+                lastVideoTime = DOM.webcamVideo.currentTime;
+                try {
+                    const res = handLandmarker.detectForVideo(DOM.webcamVideo, performance.now());
+                    processLandmarks(res);
+                } catch (_) {
+                    // Ignore transient inference frames safely
+                }
+            }
+            gestureRaf = requestAnimationFrame(runGestureLoop);
+        }
+
+        function processLandmarks(result) {
+            if (result && result.landmarks && result.landmarks.length > 0) {
+                STATE.gesture.detected = true;
+                const lm = result.landmarks[0];
+                STATE.gesture.handX = (lm[9].x - 0.5) * 2;
+                STATE.gesture.handY = (lm[9].y - 0.5) * 2;
+
+                const wrist = lm[0];
+                const midMCP = lm[9];
+                const handSize = Math.hypot(midMCP.x - wrist.x, midMCP.y - wrist.y);
+                if (handSize < 0.02) return;
+
+                const tips = [lm[8], lm[12], lm[16], lm[20]];
+                let avgDist = 0;
+                tips.forEach((t) => { avgDist += Math.hypot(t.x - wrist.x, t.y - wrist.y); });
+                avgDist /= 4;
+
+                const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+                const extRatio = avgDist / handSize;
+                const pinchRatio = pinchDist / handSize;
+
+                if (extRatio < 1.48) {
+                    if (STATE.mode !== 'TREE') setMode('TREE');
+                    DOM.webcamStatus.textContent = '握拳 · 圣诞树';
+                } else if (pinchRatio < 0.34) {
+                    const now = performance.now();
+                    if (now - STATE.gesture.lastPinchMs > 1200) {
+                        STATE.gesture.lastPinchMs = now;
+                        const idx = STATE.mode === 'FOCUS'
+                            ? (STATE.focusIndex + 1) % Math.max(1, photoCards.length)
+                            : Math.floor(Math.random() * Math.max(1, photoCards.length));
+                        setMode('FOCUS', idx);
+                    }
+                    DOM.webcamStatus.textContent = '捏合 · 拾光';
+                } else if (extRatio > 1.72) {
+                    if (STATE.mode !== 'SCATTER') setMode('SCATTER');
+                    DOM.webcamStatus.textContent = '张掌 · 星海旋转';
+                }
+            } else {
+                STATE.gesture.detected = false;
+                DOM.webcamStatus.textContent = '请伸出手掌';
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           17. OPTIONAL PROCEDURAL MUSIC BOX — "SILENT NIGHT" (WEB AUDIO API)
+           --------------------------------------------------------------------- */
+        const musicBox = {
+            ctx: null,
+            master: null,
+            reverbIn: null,
+            timer: null,
+            step: 0,
+            score: [
+                [392.00, 130.81, 1.5], [440.00, 0, 0.5], [392.00, 0, 1.0],
+                [329.63, 196.00, 3.0],
+                [392.00, 130.81, 1.5], [440.00, 0, 0.5], [392.00, 0, 1.0],
+                [329.63, 196.00, 3.0],
+                [587.33, 196.00, 2.0], [587.33, 0, 1.0],
+                [493.88, 146.83, 3.0],
+                [523.25, 130.81, 2.0], [523.25, 0, 1.0],
+                [392.00, 164.81, 3.0],
+                [440.00, 174.61, 2.0], [440.00, 0, 1.0],
+                [523.25, 174.61, 1.5], [493.88, 0, 0.5], [440.00, 0, 1.0],
+                [392.00, 130.81, 1.5], [440.00, 0, 0.5], [392.00, 0, 1.0],
+                [329.63, 196.00, 3.0],
+                [587.33, 196.00, 2.0], [587.33, 0, 1.0],
+                [659.25, 146.83, 1.5], [587.33, 0, 0.5], [493.88, 0, 1.0],
+                [523.25, 130.81, 3.0], [659.25, 196.00, 3.0],
+                [523.25, 130.81, 1.5], [392.00, 0, 0.5], [329.63, 0, 1.0],
+                [392.00, 196.00, 1.5], [349.23, 0, 0.5], [293.66, 0, 1.0],
+                [261.63, 130.81, 5.5]
+            ]
+        };
+
+        function initMusicBox() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            const master = ctx.createGain();
+            master.gain.value = 0.0001;
+            master.connect(ctx.destination);
+
+            // Soft winter hall delay tail
+            const delayL = ctx.createDelay(1.2);
+            const delayR = ctx.createDelay(1.2);
+            delayL.delayTime.value = 0.35;
+            delayR.delayTime.value = 0.50;
+
+            const fbL = ctx.createGain();
+            const fbR = ctx.createGain();
+            fbL.gain.value = 0.34;
+            fbR.gain.value = 0.32;
+
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 2500;
+
+            delayL.connect(fbL); fbL.connect(delayR);
+            delayR.connect(fbR); fbR.connect(lp); lp.connect(delayL);
+
+            const wet = ctx.createGain();
+            wet.gain.value = 0.4;
+            delayL.connect(wet); delayR.connect(wet); wet.connect(master);
+
+            // Quiet velvet warm drone pad
+            const padLP = ctx.createBiquadFilter();
+            padLP.type = 'lowpass';
+            padLP.frequency.value = 360;
+            const padGain = ctx.createGain();
+            padGain.gain.value = 0.04;
+            padLP.connect(padGain); padGain.connect(master);
+
+            [130.81, 196.0, 261.63].forEach((hz, idx) => {
+                const o = ctx.createOscillator();
+                o.type = 'sine';
+                o.frequency.value = hz;
+                o.detune.value = (idx - 1) * 3.0;
+                o.connect(padLP);
+                o.start();
+            });
+
+            musicBox.ctx = ctx;
+            musicBox.master = master;
+            musicBox.reverbIn = delayL;
+        }
+
+        function triggerCelesta(freq, peak = 0.072, decay = 2.8, octaveUp = true) {
+            const ctx = musicBox.ctx;
+            const now = ctx.currentTime;
+            const f = octaveUp ? freq * 2.0 : freq;
+
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            o1.type = 'sine';
+            o2.type = 'triangle';
+            o1.frequency.setValueAtTime(f, now);
+            o2.frequency.setValueAtTime(f * 3.0, now);
+
+            const env = ctx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.exponentialRampToValueAtTime(peak, now + 0.015);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+
+            const bell = ctx.createGain();
+            bell.gain.setValueAtTime(0.1, now);
+            bell.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+
+            o1.connect(env);
+            o2.connect(bell);
+            bell.connect(env);
+            env.connect(musicBox.master);
+            env.connect(musicBox.reverbIn);
+
+            o1.start(now); o2.start(now);
+            o1.stop(now + decay + 0.1); o2.stop(now + decay + 0.1);
+        }
+
+        function playNextBeat() {
+            if (!STATE.audioPlaying || !musicBox.ctx) return;
+            const [mel, bass, beats] = musicBox.score[musicBox.step];
+            musicBox.step = (musicBox.step + 1) % musicBox.score.length;
+
+            if (mel > 0) triggerCelesta(mel, 0.07, 2.7, true);
+            if (bass > 0) triggerCelesta(bass, 0.04, 3.3, false);
+
+            musicBox.timer = setTimeout(playNextBeat, beats * 540);
+        }
+
+        function toggleMusicBox() {
+            try {
+                if (!musicBox.ctx) initMusicBox();
+                if (musicBox.ctx.state === 'suspended') musicBox.ctx.resume();
+
+                STATE.audioPlaying = !STATE.audioPlaying;
+                const now = musicBox.ctx.currentTime;
+
+                if (STATE.audioPlaying) {
+                    musicBox.master.gain.cancelScheduledValues(now);
+                    musicBox.master.gain.setTargetAtTime(0.88, now, 0.35);
+                    playNextBeat();
+                    showToast('正在演奏 · 平安夜八音盒');
+                } else {
+                    clearTimeout(musicBox.timer);
+                    musicBox.master.gain.cancelScheduledValues(now);
+                    musicBox.master.gain.setTargetAtTime(0.0001, now, 0.28);
+                    showToast('配乐已静音');
+                }
+
+                DOM.audioBtn.classList.toggle('is-active', STATE.audioPlaying);
+                DOM.audioIconOff.style.display = STATE.audioPlaying ? 'none' : 'block';
+                DOM.audioIconOn.style.display = STATE.audioPlaying ? 'block' : 'none';
+            } catch (_) {
+                showToast('当前环境音频初始化受限');
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           18. 60FPS ANIMATION LOOP
+           --------------------------------------------------------------------- */
+        const invWorldMat = new THREE.Matrix4();
+        const focusWorldPos = new THREE.Vector3();
+        const localTarget = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            // 1. Update GPU morph & focus uniforms smoothly
+            STATE.morph = THREE.MathUtils.lerp(STATE.morph, STATE.targetMorph, 1.0 - Math.exp(-2.2 * dt));
+            const focusGoal = STATE.mode === 'FOCUS' ? 1.0 : 0.0;
+            STATE.focusDim = THREE.MathUtils.lerp(STATE.focusDim, focusGoal, 1.0 - Math.exp(-4.2 * dt));
+
+            for (let i = 0; i < shaderMaterials.length; i++) {
+                const u = shaderMaterials[i].uniforms;
+                if (u.uTime) u.uTime.value = elapsed;
+                if (u.uMorph) u.uMorph.value = STATE.morph;
+                if (u.uFocusDim) u.uFocusDim.value = STATE.focusDim;
+            }
+
+            // 2. Smooth camera zoom & gentle breathing motion
+            STATE.cameraZ = THREE.MathUtils.lerp(STATE.cameraZ, STATE.targetCameraZ, 1.0 - Math.exp(-6.5 * dt));
+            camera.position.z = STATE.cameraZ;
+            camera.position.y = CONFIG.camera.baseY + Math.sin(elapsed * 0.4) * 0.12;
+            camera.lookAt(0, -0.35, 0);
+
+            // 3. Orbit rotation with inertia, auto-spin & AI hand steering
+            if (STATE.gesture.active && STATE.gesture.detected && STATE.mode === 'SCATTER') {
+                const targetY = STATE.gesture.handX * Math.PI * 1.15;
+                const targetX = STATE.gesture.handY * Math.PI * 0.26;
+                STATE.rotation.y += (targetY - STATE.rotation.y) * 3.2 * dt;
+                STATE.rotation.x += (targetX - STATE.rotation.x) * 3.2 * dt;
+            } else if (!STATE.pointer.dragging) {
+                const damp = Math.exp(-4.2 * dt);
+                STATE.velocity.x *= damp;
+                STATE.velocity.y *= damp;
+                STATE.rotation.y += STATE.velocity.y * dt;
+                STATE.rotation.x = THREE.MathUtils.clamp(STATE.rotation.x + STATE.velocity.x * dt, -0.48, 0.48);
+
+                const idleSpin = STATE.mode === 'TREE' ? 0.16 : (STATE.mode === 'SCATTER' ? 0.075 : 0.025);
+                STATE.rotation.y += idleSpin * dt;
+                if (STATE.mode === 'TREE') {
+                    STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, 0.07, 1.5 * dt);
+                }
+            }
+
+            worldGroup.rotation.y = STATE.rotation.y;
+            worldGroup.rotation.x = STATE.rotation.x;
+            worldGroup.updateMatrixWorld();
+
+            // 4. Sculpted double-layered tree topper slow counter-rotation & breathing
+            if (topperGroup) {
+                const targetTopY = CONFIG.tree.topperY + STATE.morph * 3.2;
+                topperGroup.position.y = THREE.MathUtils.lerp(topperGroup.position.y, targetTopY, 2.6 * dt);
+                topperLayerA.rotation.y = elapsed * 0.26;
+                topperLayerA.rotation.z = Math.sin(elapsed * 0.6) * 0.08;
+                topperLayerB.rotation.y = -elapsed * 0.34;
+                topperLayerB.rotation.x = Math.cos(elapsed * 0.5) * 0.10;
+            }
+
+            // 5. Update fine-art memory cards
+            invWorldMat.copy(worldGroup.matrixWorld).invert();
+            const isMobile = window.innerWidth < 640;
+            const focusDist = isMobile ? 11.2 : 9.8;
+
+            for (let i = 0; i < photoCards.length; i++) {
+                const card = photoCards[i];
+                const isFocused = STATE.mode === 'FOCUS' && i === STATE.focusIndex;
+
+                if (isFocused) {
+                    focusWorldPos.set(
+                        0,
+                        camera.position.y - 0.15 + Math.sin(elapsed * 1.25) * 0.08,
+                        camera.position.z - focusDist
+                    );
+                    localTarget.copy(focusWorldPos).applyMatrix4(invWorldMat);
+                    card.currentPos.lerp(localTarget, 1.0 - Math.exp(-6.2 * dt));
+                    card.group.position.copy(card.currentPos);
+                    card.group.lookAt(camera.position);
+
+                    // Subtle tactile mouse-parallax tilt on focused card
+                    card.group.rotateY(STATE.cursor.x * 0.1);
+                    card.group.rotateX(-STATE.cursor.y * 0.07);
+
+                    const focusScale = isMobile ? 2.02 : 2.34;
+                    const s = THREE.MathUtils.lerp(card.group.scale.x, focusScale, 1.0 - Math.exp(-5.8 * dt));
+                    card.group.scale.setScalar(s);
+                    card.frontMat.uniforms.uBorderGlow.value = 1.15;
+                } else {
+                    const scatter = STATE.mode === 'SCATTER' || (STATE.mode === 'FOCUS' && STATE.previousMode === 'SCATTER');
+                    const goal = scatter ? card.posScatter : card.posTree;
+                    card.currentPos.lerp(goal, 1.0 - Math.exp(-2.8 * dt));
+                    card.group.position.copy(card.currentPos);
+
+                    if (!scatter) {
+                        card.group.lookAt(0, card.group.position.y, 0);
+                        card.group.rotateY(Math.PI);
+                    } else {
+                        card.group.rotation.x += card.spin.x * dt;
+                        card.group.rotation.y += card.spin.y * dt;
+                        card.group.rotation.z += card.spin.z * dt;
+                    }
+
+                    const goalScale = STATE.mode === 'FOCUS'
+                        ? card.baseScale * 0.54
+                        : (scatter ? card.baseScale * 1.35 : card.baseScale);
+                    const s = THREE.MathUtils.lerp(card.group.scale.x, goalScale, 1.0 - Math.exp(-4.0 * dt));
+                    card.group.scale.setScalar(s);
+                    card.frontMat.uniforms.uBorderGlow.value = 0.92;
+                }
+            }
+
+            composer.render();
+        }
+
+        /* ---------------------------------------------------------------------
+           19. BOOTSTRAP SCENE
+           --------------------------------------------------------------------- */
+        function boot() {
+            try {
+                initThree();
+                buildSkyDomeAndStars();
+                buildSnowGround();
+                buildOrganicSpruceFoliage();
+                buildLuminousStarFlakes();
+                buildFloatingStarEmbers();
+                buildDrapedGarlands();
+                buildTreeTopperStar();
+                buildRealisticSnowfall();
+                loadDefaultMemories();
+                setupEvents();
+
+                animate();
+
+                setTimeout(() => {
+                    DOM.veil.classList.add('hidden');
+                    setTimeout(() => DOM.veil.remove(), 1150);
+                }, 460);
+            } catch (err) {
+                console.error('Christmas Eve Stardust init error:', err);
+                DOM.veil.classList.add('hidden');
+                showToast('WebGL 初始化失败，请检查浏览器硬件加速设置', 5000);
+            }
+        }
+
+        window.addEventListener('load', boot);
+    </script>
+</body>
+</html>
